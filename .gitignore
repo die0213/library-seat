@@ -4,3 +4,6 @@
 # Firebase 배포 캐시
 .firebase/
 *.log
+
+# 개인 Claude 설정
+.claude/settings.local.json
