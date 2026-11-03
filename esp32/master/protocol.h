@@ -1,0 +1,23 @@
+// 모듈과 마스터가 주고받는 메시지 형식. master/protocol.h와 항상 똑같아야 한다
+#pragma once
+#include <stdint.h>
+
+const uint8_t PROTO_VER = 1;  // 형식을 바꾸면 올린다
+
+enum MsgType : uint8_t {
+  MSG_HELLO = 1,  // 모듈 → 전체: 마스터 있어요? (켜질 때)
+  MSG_HERE,       // 마스터 → 모듈: 여기 있어
+  MSG_STATUS,     // 모듈 → 마스터: 지금 상태
+  MSG_RESET,      // 마스터 → 모듈: 강제 퇴실
+  MSG_CALIBRATE,  // 마스터 → 모듈: 재보정
+  MSG_FORGET,     // 마스터 → 모듈: 연결 해제됨, 리셋할 때까지 대기
+};
+
+enum SeatState : uint8_t { ST_FREE = 0, ST_BUSY, ST_AWAY };
+
+struct __attribute__((packed)) Msg {
+  uint8_t ver;        // PROTO_VER
+  uint8_t type;       // MsgType
+  uint8_t state;      // SeatState (MSG_STATUS일 때)
+  uint16_t distance;  // cm (MSG_STATUS일 때)
+};

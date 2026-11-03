@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>관리자 · 도서관 좌석</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233b6ef5%22/%3E%3Cpath d=%22M9 9h6v6H9zM17 9h6v6h-6zM9 17h6v6H9zM17 17h6v6h-6z%22 fill=%22white%22/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="index.html">
+        <span class="logo">▦</span>
+        <div><b>도서관 좌석</b><small>빌런 감지 시스템 ver2.0</small></div>
+      </a>
+      <div class="me">
+        <span class="role">관리자</span>
+        <span id="who" class="who"></span>
+        <a class="ghost line" href="index.html">좌석 보기</a>
+        <a class="ghost line" href="settings.html">내 설정</a>
+        <button id="logout" class="ghost">로그아웃</button>
+      </div>
+    </header>
+
+    <!-- 관리자 확인 전에는 숨김 -->
+    <main id="page" class="admin" hidden>
+      <h1>관리자 화면</h1>
+      <p id="msg" class="note"></p>
+
+
+      <section class="card">
+        <div class="t-head">
+          <h3>좌석 관리</h3>
+          <span>버튼을 누르면 해당 모듈이 바로 실행해요</span>
+        </div>
+        <div class="t-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>좌석</th>
+                <th>위치 이름 (학생 화면에 보임)</th>
+                <th>상태</th>
+                <th>거리</th>
+                <th>마지막 신호</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="seat-rows"></tbody>
+          </table>
+        </div>
+        <!-- 모듈이 아직 신호를 안 보낸 좌석도 위치를 미리 등록 -->
+        <form id="place-add" class="row add">
+          <input
+            id="new-id"
+            maxlength="5"
+            placeholder="좌석 번호 (예: B)"
+            required
+          />
+          <input
+            id="new-name"
+            maxlength="30"
+            placeholder="위치 이름 (예: 2층 창가 2번)"
+            required
+          />
+          <button class="primary" type="submit">좌석 등록</button>
+        </form>
+      </section>
+
+      <!-- 모듈 관리: ESP32가 켜지면 스스로 등록되고, 여기서 좌석을 할당 -->
+      <section class="card">
+        <div class="t-head">
+          <h3>모듈 관리</h3>
+          <span>ESP32를 켜면 여기에 나타나요. 좌석을 고르면 바로 할당돼요</span>
+        </div>
+        <div class="t-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>모듈 계정</th>
+                <th>연결</th>
+                <th>마지막 신호</th>
+                <th>맡은 좌석</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="module-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="t-head">
+          <h3>회원 관리</h3>
+          <span id="user-n"></span>
+        </div>
+        <div class="t-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>이메일</th>
+                <th>이름</th>
+                <th>가입일</th>
+                <th>최근 로그인</th>
+                <th>상태</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="user-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="admin.js"></script>
+  </body>
+</html>

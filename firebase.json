@@ -1,0 +1,19 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "도서관 좌석 시스템",
+        "supportEmail": "tnals060213@gmail.com"
+      }
+    }
+  },
+  "hosting": {
+    "site": "gcjwlb",
+    "public": "web",
+    "cleanUrls": true
+  }
+}

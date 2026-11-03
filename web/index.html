@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>도서관 좌석</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233b6ef5%22/%3E%3Cpath d=%22M9 9h6v6H9zM17 9h6v6h-6zM9 17h6v6H9zM17 17h6v6h-6z%22 fill=%22white%22/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="logo">▦</span>
+        <div><b>도서관 좌석</b><small>빌런 감지 시스템 ver2.0</small></div>
+      </div>
+      <a id="to-login" class="dark-btn" href="login.html">로그인</a>
+      <div id="me" class="me" hidden>
+        <a id="role" class="role" href="admin.html" hidden>관리자 화면</a>
+        <span id="who" class="who"></span>
+        <a class="ghost line" href="settings.html">내 설정</a>
+        <button id="logout" class="ghost">로그아웃</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- 요약: 큰 제목 + 상태별 숫자 -->
+      <section class="hero">
+        <div>
+          <span id="live" class="live wait" aria-live="polite"><i></i><span id="live-t">연결하는 중…</span></span>
+          <h1>지금 앉을 수 있는 자리 <em id="h-free">–</em>석</h1>
+          <p id="h-sub">좌석 정보를 불러오는 중</p>
+        </div>
+        <div class="summary">
+          <div class="stat free">
+            <span>빈자리</span><b id="n-free">–</b>
+          </div>
+          <div class="stat busy">
+            <span>사용 중</span><b id="n-busy">–</b>
+          </div>
+          <div class="stat away">
+            <span>자리 비움</span><b id="n-away">–</b>
+          </div>
+        </div>
+      </section>
+
+      <section class="card seats-panel">
+        <div class="bar">
+          <h2>열람실 좌석</h2>
+          <div class="filters">
+            <button class="chip on" data-f="all">전체</button>
+            <button class="chip" data-f="free">빈자리만</button>
+            <button class="chip" data-f="away">자리 비움</button>
+          </div>
+        </div>
+
+        <ul id="seats" class="grid">
+          <li class="empty">불러오는 중…</li>
+        </ul>
+
+        <div class="legend">
+          <span class="free">빈자리</span><span class="busy">사용 중</span>
+          <span class="away">자리 비움</span><span class="long">장기 부재</span><span class="off">확인 안 됨</span>
+        </div>
+      </section>
+
+      <aside class="side">
+        <!-- 부재 정보: 자리 비움 상태인 좌석 목록 -->
+        <section class="card away-card">
+          <div class="away-head">
+            <h3>자리 비움</h3>
+            <span id="away-n" class="badge">0석</span>
+          </div>
+          <ul id="away-list"></ul>
+          <p id="long-hint" class="hint"></p>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="foot">
+      <span>기초공학설계 · 정원누나해조</span><span>ESP32-C3 × Firebase</span>
+    </footer>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

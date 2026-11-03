@@ -1,0 +1,6 @@
+# 비밀번호 파일 (secrets.example.h 를 복사해서 각자 만들기)
+**/secrets.h
+
+# Firebase 배포 캐시
+.firebase/
+*.log
