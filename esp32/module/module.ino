@@ -65,10 +65,18 @@ void calibrate() {
 }
 
 // ---------- 판단 ----------
+const unsigned long PIR_CONFIRM = 1000;  // PIR이 이 시간(ms) 넘게 계속 켜져 있어야 움직임으로 인정 (순간 잡음 거르기)
+unsigned long pirSince = 0;              // PIR이 켜지기 시작한 시각 (0 = 꺼져 있음)
+
 SeatState judge(int dist) {
   if (digitalRead(PIN_PIR) == HIGH) {
-    lastMotion = millis();
-    forcedFree = false;
+    if (!pirSince) pirSince = millis();
+    if (millis() - pirSince >= PIR_CONFIRM) {
+      lastMotion = millis();
+      forcedFree = false;
+    }
+  } else {
+    pirSince = 0;
   }
   if (forcedFree) return ST_FREE;
   bool object = dist > 0 && abs(dist - baseline) > cfgDiff;
@@ -157,7 +165,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(PIN_TRIG, OUTPUT);
   pinMode(PIN_ECHO, INPUT);
-  pinMode(PIN_PIR, INPUT);
+  pinMode(PIN_PIR, INPUT_PULLDOWN);  // PIR 선이 빠져 있으면 '움직임 없음'으로 읽히게
 
   // 저장된 설정 불러오기 (처음이면 위의 기본값)
   prefs.begin("seat");
