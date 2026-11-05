@@ -10,8 +10,13 @@
 // 핀 번호: 슬레이브 회로도 기준
 const int PIN_TRIG = 6, PIN_ECHO = 5, PIN_PIR = 0, PIN_PIXEL = 8;
 
-const int NUM_PIXELS = 8;  // 네오픽셀 개수 (실제보다 많아도 괜찮음)
+const int NUM_PIXELS = 12;  // 네오픽셀 12구
 Adafruit_NeoPixel pixels(NUM_PIXELS, PIN_PIXEL, NEO_GRB + NEO_KHZ800);
+
+// 좌석 상태별 색 (웹 화면 색과 같게): 빈자리 초록, 사용중 빨강, 자리비움 주황
+const uint32_t STATE_COLOR[] = {0x00FF00, 0xFF0000, 0xFF8000};
+const uint32_t COLOR_IDLE = 0xFFFFFF;  // 켜진 직후·마스터 찾는 중: 흰색
+uint32_t pixColor = COLOR_IDLE;
 
 // 판단 기준·밝기: 관리자 화면에서 바꾸면 플래시에 저장 (괄호 안은 처음 값)
 Preferences prefs;
@@ -88,8 +93,15 @@ SeatState judge(int dist) {
 // ---------- 설정 ----------
 void showPixels() {
   pixels.setBrightness(cfgBright);
-  pixels.fill(pixels.Color(255, 255, 255));
+  pixels.fill(pixColor);
   pixels.show();
+}
+
+// 색이 바뀔 때만 다시 켠다
+void setColor(uint32_t c) {
+  if (c == pixColor) return;
+  pixColor = c;
+  showPixels();
 }
 
 // 마스터가 보낸 설정을 범위 안으로 맞춰 적용하고 플래시에 저장
@@ -199,6 +211,7 @@ void loop() {
   }
   if (fails >= MAX_FAILS) {  // 핫스팟 채널이 바뀌었거나 마스터가 꺼짐
     Serial.println("마스터를 다시 찾는 중");
+    setColor(COLOR_IDLE);
     linkMode = SEARCHING;
     searchMaster();
   }
@@ -219,6 +232,7 @@ void loop() {
 
   int dist = readDistance();
   SeatState st = judge(dist);
+  setColor(STATE_COLOR[st]);
   if (st != lastState || millis() - lastSend > SEND_EVERY) {
     Msg m = {PROTO_VER, MSG_STATUS, (uint8_t)st};
     m.distance = dist;
