@@ -3,10 +3,15 @@
 #include <WiFi.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
+#include <Adafruit_NeoPixel.h>
 #include "protocol.h"
 
-// 핀 번호: 회로도에 맞게 고치기
-const int PIN_TRIG = 3, PIN_ECHO = 4, PIN_PIR = 5;
+// 핀 번호: 슬레이브 회로도 기준
+const int PIN_TRIG = 6, PIN_ECHO = 5, PIN_PIR = 0, PIN_PIXEL = 8;
+
+const int NUM_PIXELS = 8;      // 네오픽셀 개수 (실제보다 많아도 괜찮음)
+const int PIXEL_BRIGHT = 10;   // 밝기 0~255: 켜진 것만 보이게 아주 약하게
+Adafruit_NeoPixel pixels(NUM_PIXELS, PIN_PIXEL, NEO_GRB + NEO_KHZ800);
 
 // 판단 기준: 실제 센서로 시험하며 고치기
 const int DIFF_CM = 15;                   // 기준 거리와 이만큼 다르면 물체가 있다고 봄
@@ -124,6 +129,12 @@ void setup() {
   pinMode(PIN_TRIG, OUTPUT);
   pinMode(PIN_ECHO, INPUT);
   pinMode(PIN_PIR, INPUT);
+
+  // 켜지면 네오픽셀을 약한 흰빛으로 켜 둔다
+  pixels.begin();
+  pixels.setBrightness(PIXEL_BRIGHT);
+  pixels.fill(pixels.Color(255, 255, 255));
+  pixels.show();
 
   WiFi.mode(WIFI_STA);  // ESP-NOW만 쓰므로 공유기에는 접속하지 않음
   WiFi.disconnect();
