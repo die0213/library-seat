@@ -145,7 +145,9 @@ void unignore(const uint8_t *mac) {
 }
 
 void sendTo(const uint8_t *mac, MsgType type) {
-  Msg m = {PROTO_VER, (uint8_t)type, 0, 0};
+  // HERE 응답에는 내 채널을 실어 보낸다 (인접 채널끼리 겹쳐서 모듈이 채널을 잘못 알 수 있음)
+  uint8_t ch = type == MSG_HERE ? WiFi.channel() : 0;
+  Msg m = {PROTO_VER, (uint8_t)type, ch, 0};
   ensurePeer(mac);
   esp_now_send(mac, (const uint8_t *)&m, sizeof m);
 }
@@ -308,8 +310,14 @@ void loop() {
 
   showWifi();
   if (WiFi.status() != WL_CONNECTED) {  // 핫스팟이 끊기면 다시 접속
-    WiFi.reconnect();
-    delay(1000);
+    // 접속에 1초 넘게 걸리므로, 매번 새로 시작하지 않고 10초마다 한 번만 시도
+    static unsigned long lastTry = 0;
+    if (millis() - lastTry > 10000) {
+      lastTry = millis();
+      Serial.println("핫스팟 다시 접속 시도");
+      WiFi.reconnect();
+    }
+    delay(200);
     return;
   }
   if (!token.length() || millis() - tokenAt > 50UL * 60 * 1000) {

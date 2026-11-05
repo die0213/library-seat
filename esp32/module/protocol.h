@@ -18,6 +18,6 @@ enum SeatState : uint8_t { ST_FREE = 0, ST_BUSY, ST_AWAY };
 struct __attribute__((packed)) Msg {
   uint8_t ver;        // PROTO_VER
   uint8_t type;       // MsgType
-  uint8_t state;      // SeatState (MSG_STATUS일 때)
+  uint8_t state;      // SeatState (MSG_STATUS일 때) / 마스터 와이파이 채널 (MSG_HERE일 때)
   uint16_t distance;  // cm (MSG_STATUS일 때)
 };

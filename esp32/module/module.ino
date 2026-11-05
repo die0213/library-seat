@@ -81,7 +81,8 @@ void onRecv(const esp_now_recv_info *info, const uint8_t *data, int len) {
   switch (m->type) {
     case MSG_HERE:
       memcpy(masterMac, mac, 6);
-      masterCh = info->rx_ctrl->channel;  // 응답이 늦게 와서 채널이 넘어갔어도 정확한 채널을 기억
+      // 마스터가 알려 준 채널을 쓴다 (수신 채널은 인접 채널과 겹쳐 틀릴 수 있음)
+      masterCh = m->state ? m->state : info->rx_ctrl->channel;
       gotHere = true;
       break;
     case MSG_RESET: wantReset = true; break;
