@@ -34,7 +34,6 @@
       <h1>관리자 화면</h1>
       <p id="msg" class="note"></p>
 
-
       <section class="card">
         <div class="t-head">
           <h3>좌석 관리</h3>
@@ -73,17 +72,20 @@
         </form>
       </section>
 
-      <!-- 모듈 관리: ESP32가 켜지면 스스로 등록되고, 여기서 좌석을 할당 -->
+      <!-- 모듈 관리: 마스터에 붙은 모듈이 나타나고, 여기서 좌석 할당·상세 보기 -->
       <section class="card">
         <div class="t-head">
           <h3>모듈 관리</h3>
-          <span>ESP32를 켜면 여기에 나타나요. 좌석을 고르면 바로 할당돼요</span>
+          <span
+            >모듈을 켜면 여기에 나타나요. '자세히'에서 센서 값과 설정을 볼 수
+            있어요</span
+          >
         </div>
         <div class="t-scroll">
           <table>
             <thead>
               <tr>
-                <th>모듈 계정</th>
+                <th>모듈 (MAC)</th>
                 <th>연결</th>
                 <th>마지막 신호</th>
                 <th>맡은 좌석</th>
@@ -117,6 +119,55 @@
         </div>
       </section>
     </main>
+
+    <!-- 모듈 상세: 열어 둔 동안만 마스터가 2초마다 센서 값을 올린다 -->
+    <dialog id="detail" class="detail">
+      <div class="t-head">
+        <h3 id="d-title">모듈</h3>
+        <button class="btn" id="d-close" type="button">닫기</button>
+      </div>
+      <p id="d-fresh" class="sub"></p>
+      <div id="d-stats" class="d-grid"></div>
+      <p id="d-why" class="d-why"></p>
+      <svg id="d-chart" viewBox="0 0 300 100" preserveAspectRatio="none"></svg>
+      <p class="sub">
+        최근 2분 거리(cm) · 점선 = 기준 거리 · 초록 띠 안 = 기준과 비슷(물체
+        없음)
+      </p>
+      <div class="d-actions">
+        <button class="btn" data-dcmd="recalibrate">재보정</button>
+        <button class="btn busy" data-dcmd="reset">강제 퇴실</button>
+        <button class="btn" data-dcmd="forget">연결 해제</button>
+        <span id="d-pending" class="sub"></span>
+      </div>
+      <form id="d-cfg" class="d-cfg">
+        <label
+          >거리 차이 기준 (cm)<input
+            id="c-diff"
+            type="number"
+            min="3"
+            max="200"
+            required
+        /></label>
+        <label
+          >움직임 유지 (초)<input
+            id="c-hold"
+            type="number"
+            min="5"
+            max="600"
+            required
+        /></label>
+        <label
+          >네오픽셀 밝기 (0~255)<input
+            id="c-bright"
+            type="number"
+            min="0"
+            max="255"
+            required
+        /></label>
+        <button class="primary" type="submit">설정 적용</button>
+      </form>
+    </dialog>
 
     <script type="module" src="admin.js"></script>
   </body>

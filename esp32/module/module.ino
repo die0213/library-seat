@@ -4,19 +4,24 @@
 #include <esp_now.h>
 #include <esp_wifi.h>
 #include <Adafruit_NeoPixel.h>
+#include <Preferences.h>
 #include "protocol.h"
 
 // 핀 번호: 슬레이브 회로도 기준
 const int PIN_TRIG = 6, PIN_ECHO = 5, PIN_PIR = 0, PIN_PIXEL = 8;
 
-const int NUM_PIXELS = 8;      // 네오픽셀 개수 (실제보다 많아도 괜찮음)
-const int PIXEL_BRIGHT = 10;   // 밝기 0~255: 켜진 것만 보이게 아주 약하게
+const int NUM_PIXELS = 8;  // 네오픽셀 개수 (실제보다 많아도 괜찮음)
 Adafruit_NeoPixel pixels(NUM_PIXELS, PIN_PIXEL, NEO_GRB + NEO_KHZ800);
 
-// 판단 기준: 실제 센서로 시험하며 고치기
-const int DIFF_CM = 15;                   // 기준 거리와 이만큼 다르면 물체가 있다고 봄
-const unsigned long MOTION_HOLD = 60000;  // 움직임 후 이 시간까지는 사람이 있다고 봄
-const unsigned long SEND_EVERY = 5000;    // 상태가 안 바뀌어도 보내는 간격(생존 신호)
+// 판단 기준·밝기: 관리자 화면에서 바꾸면 플래시에 저장 (괄호 안은 처음 값)
+Preferences prefs;
+uint16_t cfgDiff = 15;  // 기준 거리와 이만큼(cm) 다르면 물체가 있다고 봄
+uint16_t cfgHold = 60;  // 움직임 후 이 시간(초)까지는 사람이 있다고 봄
+uint8_t cfgBright = 10; // 네오픽셀 밝기 0~255 (켜진 것만 보이게 약하게)
+volatile bool wantConfig = false;
+Msg newCfg;  // 마스터가 보낸 설정 (loop에서 적용)
+
+const unsigned long SEND_EVERY = 1000;  // 상태가 안 바뀌어도 보내는 간격 (상세 창 갱신용)
 const int MAX_FAILS = 5;                  // 연속 전송 실패가 이만큼이면 마스터를 다시 찾음
 
 const uint8_t BROADCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -66,10 +71,29 @@ SeatState judge(int dist) {
     forcedFree = false;
   }
   if (forcedFree) return ST_FREE;
-  bool object = dist > 0 && abs(dist - baseline) > DIFF_CM;
-  bool moving = lastMotion && millis() - lastMotion < MOTION_HOLD;
+  bool object = dist > 0 && abs(dist - baseline) > cfgDiff;
+  bool moving = lastMotion && millis() - lastMotion < cfgHold * 1000UL;
   if (moving) return ST_BUSY;             // 움직임이 있으면 사람이 있음
   return object ? ST_AWAY : ST_FREE;      // 물체만 있으면 자리 비움, 없으면 빈자리
+}
+
+// ---------- 설정 ----------
+void showPixels() {
+  pixels.setBrightness(cfgBright);
+  pixels.fill(pixels.Color(255, 255, 255));
+  pixels.show();
+}
+
+// 마스터가 보낸 설정을 범위 안으로 맞춰 적용하고 플래시에 저장
+void applyConfig(const Msg &c) {
+  cfgDiff = constrain(c.diffCm, 3, 200);
+  cfgHold = constrain(c.holdSec, 5, 600);
+  cfgBright = c.bright;
+  prefs.putUShort("diff", cfgDiff);
+  prefs.putUShort("hold", cfgHold);
+  prefs.putUChar("bright", cfgBright);
+  showPixels();
+  Serial.printf("설정 변경: 거리 차이 %d cm, 움직임 유지 %d초, 밝기 %d\n", cfgDiff, cfgHold, cfgBright);
 }
 
 // ---------- 통신 ----------
@@ -88,6 +112,10 @@ void onRecv(const esp_now_recv_info *info, const uint8_t *data, int len) {
     case MSG_RESET: wantReset = true; break;
     case MSG_CALIBRATE: wantCalibrate = true; break;
     case MSG_FORGET: linkMode = FORGOTTEN; break;
+    case MSG_CONFIG:
+      newCfg = *m;
+      wantConfig = true;
+      break;
   }
 }
 
@@ -106,7 +134,7 @@ void addPeer(const uint8_t *mac) {
 
 // 채널 1~13을 돌며 마스터를 찾는다
 void searchMaster() {
-  Msg hello = {PROTO_VER, MSG_HELLO, 0, 0};
+  Msg hello = {PROTO_VER, MSG_HELLO};  // 나머지 칸은 0
   gotHere = false;
   while (!gotHere) {
     for (int ch = 1; ch <= 13 && !gotHere; ch++) {
@@ -131,11 +159,15 @@ void setup() {
   pinMode(PIN_ECHO, INPUT);
   pinMode(PIN_PIR, INPUT);
 
+  // 저장된 설정 불러오기 (처음이면 위의 기본값)
+  prefs.begin("seat");
+  cfgDiff = prefs.getUShort("diff", cfgDiff);
+  cfgHold = prefs.getUShort("hold", cfgHold);
+  cfgBright = prefs.getUChar("bright", cfgBright);
+
   // 켜지면 네오픽셀을 약한 흰빛으로 켜 둔다
   pixels.begin();
-  pixels.setBrightness(PIXEL_BRIGHT);
-  pixels.fill(pixels.Color(255, 255, 255));
-  pixels.show();
+  showPixels();
 
   WiFi.mode(WIFI_STA);  // ESP-NOW만 쓰므로 공유기에는 접속하지 않음
   WiFi.disconnect();
@@ -171,11 +203,24 @@ void loop() {
     forcedFree = true;
     lastMotion = 0;
   }
+  if (wantConfig) {
+    wantConfig = false;
+    applyConfig(newCfg);
+    lastState = -1;  // 바뀐 설정을 바로 보고
+  }
 
   int dist = readDistance();
   SeatState st = judge(dist);
   if (st != lastState || millis() - lastSend > SEND_EVERY) {
-    Msg m = {PROTO_VER, MSG_STATUS, (uint8_t)st, (uint16_t)dist};
+    Msg m = {PROTO_VER, MSG_STATUS, (uint8_t)st};
+    m.distance = dist;
+    m.baseline = baseline;
+    m.flags = (digitalRead(PIN_PIR) == HIGH ? FL_PIR : 0) | (forcedFree ? FL_FORCED : 0);
+    m.motionAgo = lastMotion ? min((millis() - lastMotion) / 1000, 65534UL) : NO_MOTION;
+    m.uptime = millis() / 1000;
+    m.diffCm = cfgDiff;
+    m.holdSec = cfgHold;
+    m.bright = cfgBright;
     esp_now_send(masterMac, (const uint8_t *)&m, sizeof m);
     lastState = st;
     lastSend = millis();

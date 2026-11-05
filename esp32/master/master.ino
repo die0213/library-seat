@@ -18,6 +18,8 @@ const unsigned long POLL_EVERY = 15000;     // 관리자 지시 확인 간격
 const unsigned long UPLOAD_EVERY = 60000;   // 변화가 없어도 올리는 간격
 const unsigned long UPLOAD_GAP = 2000;      // 연속 변화는 묶어서 올리는 최소 간격
 const unsigned long OFFLINE_AFTER = 20000;  // 이 시간 동안 소식이 없으면 모듈 끊김
+const unsigned long POLL_WATCH = 5000;      // 상세 창을 보는 중일 때 지시 확인 간격 (설정이 빨리 반영되게)
+const unsigned long DETAIL_EVERY = 2000;    // 상세 창을 보는 중일 때 상세 값 올리는 간격
 
 const int PIN_LED = 8;  // C3 슈퍼미니 보드의 파란 LED (LOW일 때 켜짐)
 
@@ -32,6 +34,8 @@ struct Module {
   unsigned long lastHeard;
   long ack;  // 처리한 마지막 명령 번호
   bool online;
+  Msg last;  // 마지막 상태 메시지 전체 (상세 창용: 기준 거리·PIR·설정 등)
+  int rssi;  // 마지막 메시지의 신호 세기 dBm
 };
 Module mods[MAX_MODULES];
 
@@ -43,8 +47,13 @@ int ignoredCount = 0;
 struct Rx {
   uint8_t mac[6];
   Msg msg;
+  int8_t rssi;
 };
 QueueHandle_t rxQueue;
+
+// 관리자가 상세 창으로 보고 있는 모듈 (config/control.watch, until 시각까지만)
+String watchId;
+long watchUntil = 0;
 
 String token;
 unsigned long tokenAt = 0;
@@ -147,7 +156,17 @@ void unignore(const uint8_t *mac) {
 void sendTo(const uint8_t *mac, MsgType type) {
   // HERE 응답에는 내 채널을 실어 보낸다 (인접 채널끼리 겹쳐서 모듈이 채널을 잘못 알 수 있음)
   uint8_t ch = type == MSG_HERE ? WiFi.channel() : 0;
-  Msg m = {PROTO_VER, (uint8_t)type, ch, 0};
+  Msg m = {PROTO_VER, (uint8_t)type, ch};
+  ensurePeer(mac);
+  esp_now_send(mac, (const uint8_t *)&m, sizeof m);
+}
+
+// 설정 변경 전달 (모듈이 범위를 맞추고 플래시에 저장)
+void sendConfig(const uint8_t *mac, uint16_t diff, uint16_t hold, uint8_t bright) {
+  Msg m = {PROTO_VER, MSG_CONFIG};
+  m.diffCm = diff;
+  m.holdSec = hold;
+  m.bright = bright;
   ensurePeer(mac);
   esp_now_send(mac, (const uint8_t *)&m, sizeof m);
 }
@@ -168,6 +187,7 @@ void onRecv(const esp_now_recv_info *info, const uint8_t *data, int len) {
   Rx r;
   memcpy(r.mac, mac, 6);
   memcpy(&r.msg, data, sizeof(Msg));
+  r.rssi = info->rx_ctrl->rssi;
   xQueueSend(rxQueue, &r, 0);  // 큐가 차면 버린다 (다음 신호가 곧 온다)
 }
 
@@ -189,6 +209,8 @@ void handleRx(const Rx &r) {
   if (!m) return;
   m->lastHeard = millis();
   m->distance = r.msg.distance;
+  m->last = r.msg;
+  m->rssi = r.rssi;
   if (!m->online) {
     m->online = true;
     dirty = true;
@@ -214,6 +236,11 @@ void pollControl() {
   JsonObject assign = d["fields"]["assign"]["mapValue"]["fields"];
   JsonObject cmds = d["fields"]["cmds"]["mapValue"]["fields"];
 
+  // 상세 창: 어느 모듈을 언제까지 보는지
+  JsonObject w = d["fields"]["watch"]["mapValue"]["fields"];
+  watchId = w["mac"]["stringValue"] | "";
+  watchUntil = atol(w["until"]["integerValue"] | "0");
+
   for (auto &m : mods) {
     if (!m.used) continue;
     String seat = assign[m.id]["stringValue"] | "";
@@ -234,8 +261,13 @@ void pollControl() {
     if (action == "reset") sendTo(m.mac, MSG_RESET);
     else if (action == "recalibrate") sendTo(m.mac, MSG_CALIBRATE);
     else if (action == "forget") forget(m);
+    else if (action == "config")
+      sendConfig(m.mac, atol(c["diffCm"]["integerValue"] | "15"), atol(c["holdSec"]["integerValue"] | "60"),
+                 atol(c["bright"]["integerValue"] | "10"));
   }
 }
+
+bool watching() { return watchId.length() && time(nullptr) < watchUntil; }
 
 // ---------- Firebase: 상태 올리기 (live/status) ----------
 const char *STATE_NAME[] = {"빈자리", "사용중", "자리비움"};
@@ -264,6 +296,30 @@ void upload() {
   int code = request("PATCH", DOCS + "live/status", body, out);
   Serial.printf("상태 올림 → %d\n", code);
   if (code == 200) dirty = false;
+}
+
+// 상세 창용: 보고 있는 모듈 하나의 자세한 값을 live/detail에 올린다
+void uploadDetail() {
+  Module *m = nullptr;
+  for (auto &x : mods)
+    if (x.used && x.id == watchId) m = &x;
+  String f = "\"module\":" + strField(watchId) + ",\"at\":" + timeField(nowIso());
+  if (m && m->online) {
+    const Msg &s = m->last;
+    f += ",\"online\":{\"booleanValue\":true}";
+    f += ",\"state\":" + strField(STATE_NAME[s.state < 3 ? s.state : 0]);
+    f += ",\"distance\":" + intField(s.distance) + ",\"baseline\":" + intField(s.baseline);
+    f += ",\"pir\":{\"booleanValue\":" + String(s.flags & FL_PIR ? "true" : "false") + "}";
+    f += ",\"forced\":{\"booleanValue\":" + String(s.flags & FL_FORCED ? "true" : "false") + "}";
+    f += ",\"motionAgo\":" + intField(s.motionAgo == NO_MOTION ? -1 : s.motionAgo);
+    f += ",\"uptime\":" + intField(s.uptime) + ",\"rssi\":" + intField(m->rssi);
+    f += ",\"diffCm\":" + intField(s.diffCm) + ",\"holdSec\":" + intField(s.holdSec) + ",\"bright\":" + intField(s.bright);
+  } else {
+    f += ",\"online\":{\"booleanValue\":false}";
+  }
+  String out;
+  int code = request("PATCH", DOCS + "live/detail", "{\"fields\":{" + f + "}}", out);
+  if (code != 200) Serial.printf("상세 올림 실패 %d\n", code);
 }
 
 // ---------- 시작 ----------
@@ -326,9 +382,14 @@ void loop() {
       return;
     }
   }
-  if (millis() - lastPoll > POLL_EVERY) {
+  if (millis() - lastPoll > (watching() ? POLL_WATCH : POLL_EVERY)) {
     lastPoll = millis();
     pollControl();
+  }
+  static unsigned long lastDetail = 0;
+  if (watching() && millis() - lastDetail > DETAIL_EVERY) {
+    lastDetail = millis();
+    uploadDetail();
   }
   unsigned long since = millis() - lastUpload;
   if ((dirty && since > UPLOAD_GAP) || since > UPLOAD_EVERY) {

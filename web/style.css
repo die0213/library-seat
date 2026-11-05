@@ -921,3 +921,110 @@ td .btn + .btn {
   background: var(--card);
   color: var(--ink);
 }
+
+/* 모듈 상세 창 */
+.detail {
+  border: 0;
+  border-radius: var(--r);
+  padding: 24px;
+  width: min(680px, calc(100vw - 32px));
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+.detail::backdrop {
+  background: rgba(29, 36, 51, 0.35);
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 12px 0;
+}
+.d-stat {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.d-stat small {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+}
+.d-stat b {
+  display: block;
+  font-size: 22px;
+  margin: 2px 0;
+}
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--off);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.dot.on {
+  background: var(--free);
+  box-shadow: 0 0 0 4px var(--free-bg);
+}
+.d-why {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+#d-chart {
+  width: 100%;
+  height: 120px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+#d-chart .band {
+  fill: var(--free-bg);
+}
+#d-chart .base {
+  stroke: var(--sub);
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+#d-chart .dist {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.d-cfg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.d-cfg label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.d-cfg input {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+@media (max-width: 560px) {
+  .d-grid,
+  .d-cfg {
+    grid-template-columns: 1fr 1fr;
+  }
+}

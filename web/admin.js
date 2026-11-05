@@ -33,7 +33,12 @@ const show = (msg, bad) => {
   $("msg").classList.toggle("bad", !!bad);
 };
 const fail = (e) => show("실패: " + (e.code ?? e.message), true);
-const ACT = { reset: "강제 퇴실", recalibrate: "재보정", forget: "연결 해제" };
+const ACT = {
+  reset: "강제 퇴실",
+  recalibrate: "재보정",
+  forget: "연결 해제",
+  config: "설정 변경",
+};
 
 // 관리자 지시 문서: 마스터가 15초마다 읽어서 모듈에 전달
 const CONTROL = doc(db, "config", "control");
@@ -105,6 +110,7 @@ function renderModules() {
               <option value="" ${m.seat ? "" : "selected"}>할당 안 함</option>${opts}
             </select></td>
             <td>${m.seat ? "" : `<small class="sub">좌석을 고르면 작동해요</small>`}
+              <button class="btn" data-detail="${esc(m.id)}">자세히</button>
               <button class="btn" data-forget="${esc(m.id)}" title="모듈은 리셋 버튼을 눌러야 다시 붙어요">연결 해제</button></td>
           </tr>`;
         })
@@ -201,6 +207,7 @@ function watch() {
     CONTROL,
     (snap) => {
       control = snap.data() ?? {};
+      if (dMac) renderDetail(); // 상세 창의 '처리 대기 중' 표시 갱신
       buildModules();
       renderSeats();
     },
@@ -288,9 +295,16 @@ async function deleteSeat(id) {
 }
 
 // 명령 보내기: seq(지금 시각, 초)가 모듈의 ack보다 크면 마스터가 한 번 실행하고 ack를 올림
-function sendCmd(mac, action, label) {
-  const seq = Math.floor(Date.now() / 1000);
-  setDoc(CONTROL, { cmds: { [mac]: { action, seq } } }, { merge: true })
+// extra: 설정 변경 값 { diffCm, holdSec, bright }
+function sendCmd(mac, action, label, extra = {}) {
+  // 1초 안에 연달아 보내도 번호가 겹치지 않게 이전 번호보다 크게
+  const prev = Number(control.cmds?.[mac]?.seq ?? 0);
+  const seq = Math.max(Math.floor(Date.now() / 1000), prev + 1);
+  setDoc(
+    CONTROL,
+    { cmds: { [mac]: { action, seq, ...extra } } },
+    { merge: true },
+  )
     .then(() =>
       show(
         `${label}에 '${ACT[action]}' 명령을 보냈어요. 마스터가 처리하면 '대기 중'이 사라져요 (15초 안).`,
@@ -321,10 +335,17 @@ document.addEventListener("click", (ev) => {
   const del = ev.target.closest("button[data-del]");
   if (del) return deleteSeat(del.dataset.del);
   const b = ev.target.closest(
-    "button[data-cmd], button[data-forget], button[data-reset], button[data-ban]",
+    "button[data-cmd], button[data-forget], button[data-detail], button[data-dcmd], button[data-reset], button[data-ban]",
   );
   if (!b) return;
   const d = b.dataset;
+
+  if (d.detail) return openDetail(d.detail);
+  // 상세 창 버튼: 보고 있는 모듈에 바로 명령
+  if (d.dcmd) {
+    if (!confirm(`${dMac} 모듈에 '${ACT[d.dcmd]}' 명령을 보낼까요?`)) return;
+    return sendCmd(dMac, d.dcmd, dMac);
+  }
 
   // 좌석 명령: 그 좌석을 맡은 모듈(MAC) 앞으로 config/control.cmds 에 기록
   if (d.cmd) {
@@ -364,3 +385,163 @@ document.addEventListener("click", (ev) => {
       .catch(fail);
   }
 });
+
+// ---------- 모듈 상세 창 ----------
+// 열면 config/control.watch 에 "이 모듈을 2분까지 보는 중"을 적고 1분마다 연장한다.
+// 마스터는 보는 중일 때만 live/detail 에 2초마다 올린다 (Firestore 쓰기 횟수 절약)
+let dMac = null; // 보고 있는 모듈 MAC
+let dLast = {}; // 마지막 상세 값
+let dHist = []; // 그래프용 최근 값 [{ at, v: 거리, b: 기준, c: 차이 기준 }]
+let dUnsub = null;
+let dTimers = [];
+let cfgFilled = false; // 설정 입력칸을 모듈의 지금 값으로 한 번 채웠는지
+const HIST = 60; // 2초 × 60 = 2분
+
+const watchOn = () =>
+  setDoc(
+    CONTROL,
+    { watch: { mac: dMac, until: Math.floor(Date.now() / 1000) + 120 } },
+    { merge: true },
+  ).catch(fail);
+
+function openDetail(mac) {
+  dMac = mac;
+  dLast = {};
+  dHist = [];
+  cfgFilled = false;
+  $("d-title").textContent = `모듈 ${mac}`;
+  watchOn();
+  dTimers = [setInterval(watchOn, 60000), setInterval(renderDetail, 1000)];
+  dUnsub = onSnapshot(
+    doc(db, "live", "detail"),
+    (snap) => {
+      const d = snap.data();
+      if (!d || d.module !== dMac) return; // 다른 모듈 값이 남아 있으면 무시
+      const at = d.at?.toMillis?.();
+      if (d.online && at && at !== dHist.at(-1)?.at)
+        dHist = [...dHist, { at, v: d.distance, b: d.baseline, c: d.diffCm }].slice(-HIST);
+      dLast = d;
+      renderDetail();
+    },
+    fail,
+  );
+  renderDetail();
+  $("detail").showModal();
+}
+
+// 창을 닫으면 보는 중 표시를 지워 마스터가 상세 업로드를 멈추게 한다
+$("detail").addEventListener("close", () => {
+  dTimers.forEach(clearInterval);
+  dUnsub?.();
+  setDoc(CONTROL, { watch: deleteField() }, { merge: true }).catch(() => {});
+  dMac = null;
+});
+$("d-close").onclick = () => $("detail").close();
+
+// 초 → "35초" / "4분 10초" / "2시간 5분"
+const dur = (s) =>
+  s < 60
+    ? `${s}초`
+    : s < 3600
+      ? `${Math.floor(s / 60)}분 ${s % 60}초`
+      : `${Math.floor(s / 3600)}시간 ${Math.floor((s % 3600) / 60)}분`;
+
+const stat = (label, value, sub = "") =>
+  `<div class="d-stat"><small>${label}</small><b>${value}</b><small>${sub}</small></div>`;
+
+// 모듈이 왜 그 상태로 판정했는지 (module.ino의 judge()와 같은 순서)
+function why(d) {
+  const gap = Math.abs(d.distance - d.baseline);
+  if (d.forced) return "강제 퇴실 후 다음 움직임이 있을 때까지 빈자리로 유지 중";
+  if (d.motionAgo >= 0 && d.motionAgo < d.holdSec)
+    return `${d.motionAgo}초 전에 움직임 → ${d.holdSec}초 안이라 사용중`;
+  if (!d.distance) return "반사파를 못 받아 물체를 판단할 수 없음 → 빈자리로 봄";
+  if (gap > d.diffCm)
+    return `움직임 없음 + 기준과 ${gap}cm 차이(기준 ${d.diffCm}cm 초과) → 물건만 있어 자리비움`;
+  return `움직임 없음 + 기준과 ${gap}cm 차이(기준 ${d.diffCm}cm 이하) → 빈자리`;
+}
+
+// 최근 2분 거리 그래프 (0cm = 반사파 없음은 선을 끊는다)
+function chart() {
+  const h = dHist;
+  if (!h.length) return ($("d-chart").innerHTML = "");
+  const { b, c } = h.at(-1);
+  const top = Math.max(...h.map((p) => p.v), b + c) * 1.15 || 100;
+  const y = (v) => (100 - (v / top) * 100).toFixed(1);
+  const x = (i) => (((i + HIST - h.length) / (HIST - 1)) * 300).toFixed(1);
+  const lines = [];
+  let cur = [];
+  h.forEach((p, i) => {
+    if (p.v) cur.push(`${x(i)},${y(p.v)}`);
+    else if (cur.length) lines.push(cur), (cur = []);
+  });
+  if (cur.length) lines.push(cur);
+  $("d-chart").innerHTML =
+    `<rect class="band" x="0" width="300" y="${y(b + c)}" height="${y(Math.max(b - c, 0)) - y(b + c)}"/>` +
+    `<line class="base" x1="0" x2="300" y1="${y(b)}" y2="${y(b)}"/>` +
+    lines.map((l) => `<polyline class="dist" points="${l.join(" ")}"/>`).join("");
+}
+
+function renderDetail() {
+  if (!dMac) return;
+  const d = dLast;
+  const at = d.at?.toMillis?.();
+  // 처리 안 된 명령이 있으면 버튼을 잠근다 (명령 칸이 하나라 덮어쓰지 않게)
+  const m = modules.find((x) => x.id === dMac);
+  const c = control.cmds?.[dMac];
+  const wait = c && m && Number(c.seq) > m.ack ? c.action : null;
+  $("d-pending").textContent = wait ? `'${ACT[wait] ?? wait}' 처리 대기 중…` : "";
+  document
+    .querySelectorAll("#detail [data-dcmd], #d-cfg button")
+    .forEach((x) => (x.disabled = !!wait));
+
+  if (!at) {
+    $("d-fresh").textContent = "마스터가 값을 보내기 시작할 때까지 기다리는 중 (최대 15초)";
+    $("d-stats").innerHTML = "";
+    $("d-why").textContent = "";
+    return chart();
+  }
+  const age = Math.max(0, Math.round((Date.now() - at) / 1000));
+  if (!d.online) {
+    $("d-fresh").textContent = "이 모듈이 지금 마스터와 끊겨 있어요";
+    $("d-stats").innerHTML = "";
+    $("d-why").textContent = "";
+    return chart();
+  }
+  $("d-fresh").textContent = age > 10 ? `${age}초 전 값 (갱신이 늦어지고 있어요)` : `${age}초 전 값`;
+  const gap = d.distance ? d.distance - d.baseline : null;
+  const sig = d.rssi > -60 ? "좋음" : d.rssi > -75 ? "보통" : "약함";
+  $("d-stats").innerHTML =
+    stat("지금 거리", d.distance ? `${d.distance} cm` : "0", d.distance ? "" : "반사파 못 받음") +
+    stat("기준 거리", `${d.baseline} cm`, gap == null ? "" : `차이 ${gap > 0 ? "+" : ""}${gap} cm`) +
+    stat(
+      "PIR",
+      `<span class="dot ${d.pir ? "on" : ""}"></span>${d.pir ? "감지 중" : "조용함"}`,
+      d.motionAgo < 0 ? "켜진 뒤 움직임 없음" : `마지막 움직임 ${dur(d.motionAgo)} 전`,
+    ) +
+    stat("판정", `<span class="pill ${{ 빈자리: "free", 사용중: "busy", 자리비움: "away" }[d.state] ?? "off"}">${esc(d.state)}</span>`) +
+    stat("신호 세기", `${d.rssi} dBm`, sig) +
+    stat("켜진 시간", dur(d.uptime));
+  $("d-why").textContent = why(d);
+  chart();
+  // 설정 입력칸: 처음 한 번, 또는 설정 적용 후 모듈이 새 값을 보고하면 채운다
+  if (!cfgFilled && !$("d-cfg").contains(document.activeElement)) {
+    $("c-diff").value = d.diffCm;
+    $("c-hold").value = d.holdSec;
+    $("c-bright").value = d.bright;
+    cfgFilled = true;
+  }
+}
+
+$("d-cfg").onsubmit = (ev) => {
+  ev.preventDefault();
+  const v = {
+    diffCm: +$("c-diff").value,
+    holdSec: +$("c-hold").value,
+    bright: +$("c-bright").value,
+  };
+  if (!confirm(`${dMac} 모듈 설정을 바꿀까요?\n거리 차이 ${v.diffCm}cm · 움직임 유지 ${v.holdSec}초 · 밝기 ${v.bright}`))
+    return;
+  sendCmd(dMac, "config", dMac, v);
+  cfgFilled = false; // 모듈이 바뀐 값을 보고하면 다시 채움
+};
