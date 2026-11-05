@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>관리자 사용법 · 도서관 좌석</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      /* 사용법 페이지 전용: 읽기 좋은 폭의 한 단 문서 */
+      .guide {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 32px 16px 56px;
+        display: grid;
+        grid-template-columns: minmax(
+          0,
+          1fr
+        ); /* 표 폭이 아니라 화면 폭에 맞춤 */
+        gap: 18px;
+      }
+      .guide h1 {
+        margin: 0;
+      }
+      .guide .card h2 {
+        font-size: 19px;
+        margin: 0 0 10px;
+      }
+      .guide .card h3 {
+        font-size: 15px;
+        margin: 16px 0 6px;
+      }
+      .guide p,
+      .guide li {
+        line-height: 1.7;
+      }
+      .guide p {
+        margin: 0 0 8px;
+      }
+      .guide ol,
+      .guide ul {
+        margin: 0;
+        padding-left: 20px;
+        display: grid;
+        gap: 4px;
+      }
+      .guide > * {
+        min-width: 0; /* 긴 표가 폰 화면 밖으로 밀어내지 않게 */
+      }
+      .guide table {
+        white-space: normal; /* style.css의 관리자 표 줄바꿈 금지를 풀기 */
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      .guide th,
+      .guide td {
+        text-align: left;
+        padding: 7px 8px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      .guide th {
+        color: var(--sub);
+        font-weight: 500;
+      }
+      .guide .t-scroll {
+        overflow-x: auto;
+      }
+      .guide .tip {
+        background: var(--bg);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 14px;
+        margin-top: 10px;
+      }
+      .guide .toc a {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="index.html">
+        <span class="logo">▦</span>
+        <div><b>도서관 좌석</b><small>빌런 감지 시스템 ver2.0</small></div>
+      </a>
+      <div class="me">
+        <a class="ghost line" href="admin.html">관리자 화면으로</a>
+      </div>
+    </header>
+
+    <main class="guide">
+      <h1>관리자 사용법</h1>
+
+      <section class="card toc">
+        <ol>
+          <li><a href="#start">처음 설치하는 순서</a></li>
+          <li><a href="#seats">좌석 관리</a></li>
+          <li><a href="#modules">모듈 관리</a></li>
+          <li><a href="#detail">모듈 자세히 보기</a></li>
+          <li><a href="#users">회원 관리</a></li>
+          <li><a href="#colors">상태와 색 읽는 법</a></li>
+          <li><a href="#trouble">문제가 생겼을 때</a></li>
+        </ol>
+      </section>
+
+      <section class="card" id="start">
+        <h2>1. 처음 설치하는 순서</h2>
+        <ol>
+          <li>
+            <b>마스터 켜기</b>: 핫스팟을 켠 뒤 마스터 보드에 전원을 넣어요.
+            핫스팟에 연결되면 보드의 파란 LED가 켜져요.
+          </li>
+          <li>
+            <b>모듈 켜기</b>: 모듈 보드에 전원을 넣어요. 마스터를 찾는 동안
+            네오픽셀이 흰색이고, 찾으면 좌석 상태 색으로 바뀌어요.
+          </li>
+          <li>
+            <b>관리자 로그인</b>: 로그인 화면에서 관리자 아이디로 로그인하면
+            관리자 화면으로 이동해요.
+          </li>
+          <li>
+            <b>좌석 등록</b>: 좌석 관리 아래 칸에 좌석 번호와 위치 이름을 넣고
+            <b>좌석 등록</b>을 눌러요.
+          </li>
+          <li>
+            <b>모듈 할당</b>: 모듈 관리 표에서 모듈의 <b>맡은 좌석</b>을 골라요.
+            15초 안에 마스터가 읽어 가고, 그 좌석에 상태가 나타나요.
+          </li>
+          <li><b>확인</b>: 좌석 보기 화면에서 좌석 카드 색이 바뀌는지 봐요.</li>
+        </ol>
+        <p class="tip">
+          모듈 코드에는 좌석 번호가 없어요. 모듈을 늘릴 때도 같은 코드를 올리고
+          켠 다음, 이 화면에서 좌석만 고르면 돼요.
+        </p>
+      </section>
+
+      <section class="card" id="seats">
+        <h2>2. 좌석 관리</h2>
+        <div class="t-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>칸</th>
+                <th>뜻</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>좌석</td>
+                <td>좌석 번호예요. 등록할 때 정해요.</td>
+              </tr>
+              <tr>
+                <td>위치 이름</td>
+                <td>
+                  학생 화면에 보이는 이름이에요. 고친 뒤 <b>저장</b>을 누르거나
+                  Enter를 쳐요. 비우고 저장하면 지워져요.
+                </td>
+              </tr>
+              <tr>
+                <td>상태</td>
+                <td>
+                  빈자리, 사용 중, 자리 비움, 장기 부재와 그 상태가 이어진
+                  시간이에요.
+                </td>
+              </tr>
+              <tr>
+                <td>거리</td>
+                <td>초음파 센서가 잰 거리예요.</td>
+              </tr>
+              <tr>
+                <td>마지막 신호</td>
+                <td>마스터가 이 좌석 정보를 마지막으로 올린 시각이에요.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>버튼</h3>
+        <ul>
+          <li>
+            <b>강제 퇴실</b>: 그 좌석을 다음 움직임이 있을 때까지 빈자리로
+            돌려요. 짐만 두고 오래 비운 자리에 써요.
+          </li>
+          <li>
+            <b>재보정</b>: 모듈이 빈 자리 거리를 다시 재요.
+            <b>좌석이 비어 있을 때</b> 눌러야 해요.
+          </li>
+          <li>
+            <b>삭제</b>: 좌석을 지우고, 그 좌석을 맡은 모듈의 할당도 풀어요.
+            학생 화면에서도 사라져요.
+          </li>
+        </ul>
+        <p class="tip">
+          강제 퇴실과 재보정은 마스터가 15초마다 확인해서 전달해요. 처리되기
+          전까지는 버튼 대신 <b>'대기 중'</b>이 보여요.
+        </p>
+      </section>
+
+      <section class="card" id="modules">
+        <h2>3. 모듈 관리</h2>
+        <p>
+          마스터에 연결된 모듈이 자동으로 나타나요. 모듈은 MAC 주소로 구분해요.
+        </p>
+        <ul>
+          <li>
+            <b>연결</b>: 연결됨이면 정상이에요. 연결 끊김은 아래 문제 해결을
+            보세요.
+          </li>
+          <li>
+            <b>맡은 좌석</b>: 고르면 바로 할당돼요. 다른 모듈이 쓰는 좌석을
+            고르면 바꿀지 물어보고, 예를 누르면 그 모듈의 할당은 풀려요.
+            <b>할당 안 함</b>을 고르면 좌석에서 빠져요.
+          </li>
+          <li>
+            <b>자세히</b>: 실시간 센서 값과 설정 창을 열어요. 아래 4번을 보세요.
+          </li>
+          <li>
+            <b>연결 해제</b>: 마스터 목록에서 모듈을 빼요. 그 모듈은 대기 상태가
+            되고, <b>보드의 리셋 버튼을 눌러야</b> 다시 목록에 나타나요.
+          </li>
+        </ul>
+        <p class="tip">
+          보드에 MAC 끝 네 자리를 적은 스티커를 붙여 두면 어느 보드인지 바로 알
+          수 있어요.
+        </p>
+      </section>
+
+      <section class="card" id="detail">
+        <h2>4. 모듈 자세히 보기</h2>
+        <p>
+          창을 열어 둔 동안에만 마스터가 2초마다 센서 값을 올려요. 처음 값은
+          최대 15초 뒤에 나와요. 다 보면 <b>닫기</b>를 눌러 주세요. 열어 두면
+          Firebase 사용량이 늘어요.
+        </p>
+        <h3>보이는 것</h3>
+        <ul>
+          <li><b>센서 값</b>: 지금 거리, 기준 거리, 움직임 등</li>
+          <li>
+            <b>판정 이유</b>: 모듈이 왜 지금 상태로 판단했는지 문장으로 보여
+            줘요.
+          </li>
+          <li>
+            <b>그래프</b>: 최근 2분 거리예요. 점선은 기준 거리이고, 초록 띠 안에
+            있으면 물체가 없다고 봐요.
+          </li>
+        </ul>
+        <h3>설정</h3>
+        <div class="t-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>항목</th>
+                <th>범위</th>
+                <th>뜻</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>거리 차이 기준</td>
+                <td>3~200cm</td>
+                <td>기준 거리와 이만큼 다르면 물체가 있다고 봐요.</td>
+              </tr>
+              <tr>
+                <td>움직임 유지</td>
+                <td>5~600초</td>
+                <td>마지막 움직임 뒤 이 시간까지는 사람이 있다고 봐요.</td>
+              </tr>
+              <tr>
+                <td>네오픽셀 밝기</td>
+                <td>0~255</td>
+                <td>모듈 LED 밝기예요. 0이면 꺼져요.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tip">
+          값을 바꾸고 <b>설정 적용</b>을 누르면 그 모듈에만 적용돼요. 명령이
+          처리되는 동안에는 버튼이 잠겨요.
+        </p>
+      </section>
+
+      <section class="card" id="users">
+        <h2>5. 회원 관리</h2>
+        <ul>
+          <li>
+            <b>재설정 메일</b>: 회원 메일로 비밀번호 재설정 링크를 보내요.
+            아이디로 가입한 계정은 메일을 받을 수 없어서 버튼 대신 '메일 없음'이
+            보여요.
+          </li>
+          <li>
+            <b>이용 정지</b>: 정지된 회원은 다음에 화면을 열거나 로그인할 때
+            로그아웃돼요. <b>정지 해제</b>로 되돌릴 수 있어요.
+          </li>
+          <li>회원 목록에는 한 번 이상 로그인한 회원만 나와요.</li>
+        </ul>
+        <p class="tip">
+          관리자 비밀번호는 오른쪽 위 <b>내 설정</b>에서 바꿔요. 다른 사람이
+          알기 쉬운 비밀번호는 쓰지 마세요.
+        </p>
+      </section>
+
+      <section class="card" id="colors">
+        <h2>6. 상태와 색 읽는 법</h2>
+        <div class="t-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>상태</th>
+                <th>학생 화면</th>
+                <th>모듈 네오픽셀</th>
+                <th>판단 기준</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>빈자리</td>
+                <td>초록</td>
+                <td>초록</td>
+                <td>움직임 없음, 물체 없음</td>
+              </tr>
+              <tr>
+                <td>사용 중</td>
+                <td>빨강</td>
+                <td>빨강</td>
+                <td>움직임 있음</td>
+              </tr>
+              <tr>
+                <td>자리 비움</td>
+                <td>주황</td>
+                <td>주황</td>
+                <td>움직임 없음, 물체(짐)만 있음</td>
+              </tr>
+              <tr>
+                <td>장기 부재</td>
+                <td>보라 점선</td>
+                <td>주황</td>
+                <td>자리 비움이 30분 넘음</td>
+              </tr>
+              <tr>
+                <td>확인 안 됨</td>
+                <td>회색</td>
+                <td>-</td>
+                <td>모듈이나 마스터 소식이 끊김</td>
+              </tr>
+              <tr>
+                <td>마스터 찾는 중</td>
+                <td>-</td>
+                <td>흰색</td>
+                <td>모듈이 아직 마스터를 못 찾음</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="trouble">
+        <h2>7. 문제가 생겼을 때</h2>
+        <div class="t-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>증상</th>
+                <th>해 볼 것</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>모듈이 목록에 안 나타나요</td>
+                <td>
+                  마스터 파란 LED가 켜져 있는지 봐요. 모듈 네오픽셀이 흰색이면
+                  아직 마스터를 찾는 중이에요. 연결 해제했던 모듈이면 리셋
+                  버튼을 눌러요.
+                </td>
+              </tr>
+              <tr>
+                <td>모든 모듈이 연결 끊김이에요</td>
+                <td>
+                  마스터가 2분 넘게 정보를 못 올린 상태예요. 핫스팟과 마스터
+                  전원을 확인해요.
+                </td>
+              </tr>
+              <tr>
+                <td>한 모듈만 연결 끊김이에요</td>
+                <td>
+                  그 모듈의 전원과 마스터와의 거리를 확인해요. 너무 멀면 가까이
+                  옮겨요.
+                </td>
+              </tr>
+              <tr>
+                <td>'대기 중'이 사라지지 않아요</td>
+                <td>
+                  마스터나 그 모듈이 꺼져 있으면 명령이 전달되지 않아요. 연결
+                  상태부터 확인해요.
+                </td>
+              </tr>
+              <tr>
+                <td>빈 자리인데 자리 비움으로 나와요</td>
+                <td>
+                  좌석을 비운 상태에서 재보정을 눌러요. 그래도 그러면 자세히
+                  창에서 거리 차이 기준을 조금 올려요.
+                </td>
+              </tr>
+              <tr>
+                <td>사람이 있는데 빈자리로 나와요</td>
+                <td>자세히 창에서 움직임 유지 시간을 늘려요.</td>
+              </tr>
+              <tr>
+                <td>핫스팟을 껐다 켰더니 안 돼요</td>
+                <td>
+                  마스터는 자동으로 다시 접속해요. 모듈이 안 붙으면 모듈 리셋
+                  버튼을 눌러요.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
