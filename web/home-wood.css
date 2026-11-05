@@ -1,0 +1,82 @@
+/* SEATLY Modern Walnut — home page only.
+   Load AFTER style.css in index.html. No Firebase/JS changes required.
+   Existing IDs, status classes and [hidden] behavior are preserved. */
+body.seatly-wood {
+  --bg:#f5f0e8; --card:#fffcf8; --ink:#38271d; --sub:#806f61;
+  --line:#e7ddd1; --accent:#493326; --accent-bg:#eee5da;
+  --shadow:0 8px 28px rgba(65,43,28,.065);
+  --free:#536d47; --free-bg:#e4eadb;
+  --busy:#a15d48; --busy-bg:#f1e0d9;
+  --away:#9d762c; --away-bg:#f3e8ce;
+  --off:#817e79; --off-bg:#eeeae5;
+  background:var(--bg); color:var(--ink);
+}
+.seatly-wood .top{background:var(--card);border-bottom:1px solid var(--line);padding:18px clamp(16px,4vw,60px);box-shadow:0 2px 14px rgba(65,43,28,.025)}
+.seatly-wood .logo{background:#493326;color:#fff9f0;border-radius:12px;width:44px;height:44px}
+.seatly-wood .brand b{color:#38271d;font-size:19px;letter-spacing:-.4px}
+.seatly-wood .brand small{color:#8b796a}
+.seatly-wood .dark-btn,.seatly-wood .role{background:#493326;color:#fff9f0}
+.seatly-wood .dark-btn{border-radius:12px;padding:11px 20px}
+.seatly-wood .ghost.line{border-color:var(--line)}
+.seatly-wood .wrap{max-width:1400px;padding:38px clamp(16px,4vw,60px);grid-template-columns:minmax(0,1fr) 310px;gap:24px}
+.seatly-wood .hero{background:#493326;color:#fffaf4;border-radius:24px;padding:34px;align-items:center;box-shadow:0 12px 32px rgba(65,43,28,.14)}
+.seatly-wood .hero h1{font-size:clamp(26px,3vw,38px);line-height:1.3;letter-spacing:-1px;margin:16px 0 8px}
+.seatly-wood .hero h1 em{color:#e6c89f}
+.seatly-wood .hero p{color:#e0d0bf}
+.seatly-wood .live{background:rgba(230,200,159,.14);border:1px solid rgba(230,200,159,.24);color:#e6c89f}
+.seatly-wood .live i{background:#e6c89f}
+.seatly-wood .live.wait{background:rgba(255,255,255,.1);color:#eee4d7}
+.seatly-wood .live.wait i{background:#d3c3b1}
+.seatly-wood .live.stale{background:rgba(243,232,206,.16);color:#f3d999}
+.seatly-wood .live.stale i{background:#f3d999}
+.seatly-wood .live.down{background:rgba(241,224,217,.16);color:#ffb9a7}
+.seatly-wood .live.down i{background:#ffb9a7}
+.seatly-wood .summary{grid-template-columns:repeat(3,minmax(105px,1fr));gap:10px}
+.seatly-wood .stat{background:rgba(255,252,248,.09);border:1px solid rgba(255,252,248,.16);border-radius:16px;box-shadow:none;padding:18px}
+.seatly-wood .stat span{color:#eee0d1;font-size:12px}
+.seatly-wood .stat b{color:#fffaf4;font-size:29px;margin-top:8px}
+.seatly-wood .stat.free b{color:#c9e0b7}
+.seatly-wood .stat.busy b{color:#ffb8a5}
+.seatly-wood .stat.away b{color:#f3d999}
+.seatly-wood .card{background:var(--card);border-color:var(--line);border-radius:22px;box-shadow:var(--shadow)}
+.seatly-wood .seats-panel{padding:28px;min-width:0}
+.seatly-wood .bar h2{font-size:22px;letter-spacing:-.4px}
+.seatly-wood .filters{flex-wrap:wrap}
+.seatly-wood .chip{background:#f0e9e0;color:#715849;border-radius:999px;padding:9px 15px;transition:background .15s ease}
+.seatly-wood .chip:hover{background:#e6d9cb}
+.seatly-wood .chip.on,.seatly-wood .chip.on:hover{background:#493326;color:#fffaf4}
+.seatly-wood .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.seatly-wood .seat{border-radius:16px;min-height:136px;padding:17px;border:1px solid rgba(65,43,28,.06);transition:transform .18s,box-shadow .18s}
+.seatly-wood .seat:hover{transform:translateY(-2px);box-shadow:0 7px 17px rgba(65,43,28,.09)}
+.seatly-wood .seat.free{background:var(--free-bg)}
+.seatly-wood .seat.busy{background:var(--busy-bg)}
+.seatly-wood .seat.away{background:var(--away-bg)}
+.seatly-wood .seat.off{background:var(--off-bg)}
+.seatly-wood .seat.long{background:#eee6f1;border:2px dashed #84628d;--c:#795589;--cb:#eee6f1}
+.seatly-wood .seat .id{font-size:19px}
+.seatly-wood .seat .place{margin-top:6px}
+.seatly-wood .seat .state{margin-top:12px}
+.seatly-wood .legend{border-top:1px solid var(--line);padding-top:17px}
+.seatly-wood .away-card{padding:24px}
+.seatly-wood .away-head h3{font-size:19px}
+.seatly-wood #away-list li{border-radius:12px}
+.seatly-wood .foot{max-width:1400px;padding:0 clamp(16px,4vw,60px) 28px}
+.seatly-wood button:focus-visible,.seatly-wood a:focus-visible{outline:3px solid #9d762c;outline-offset:3px}
+@media(max-width:1100px){.seatly-wood .hero{flex-direction:column;align-items:stretch}.seatly-wood .summary{width:100%}}
+@media(max-width:900px){.seatly-wood .top{padding:12px 16px}.seatly-wood .wrap{grid-template-columns:1fr;padding:24px 16px}.seatly-wood .hero{padding:25px 20px}.seatly-wood .summary{grid-template-columns:repeat(3,minmax(0,1fr))}.seatly-wood .stat{padding:13px 10px}.seatly-wood .stat b{font-size:24px}.seatly-wood .seats-panel{padding:20px}.seatly-wood .foot{padding:0 16px 24px}}
+@media(max-width:480px){.seatly-wood .hero h1{font-size:25px}.seatly-wood .stat span{font-size:11px}.seatly-wood .stat span::before{width:7px;height:7px;margin-right:4px}.seatly-wood .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.seatly-wood .seat{transition:none}.seatly-wood .seat:hover{transform:none}}
+
+/* Round Gothic + dual logos: homepage only */
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap');
+body.seatly-wood {font-family:'Gowun Dodum',Pretendard,system-ui,sans-serif;}
+.seatly-wood .brand b,.seatly-wood .hero h1,.seatly-wood .bar h2,.seatly-wood .away-head h3,.seatly-wood .stat b,.seatly-wood .seat .id {font-family:'Jua','Gowun Dodum',sans-serif;font-weight:400;}
+.seatly-wood .chip,.seatly-wood .dark-btn,.seatly-wood .ghost,.seatly-wood .seat .state{font-weight:700;}
+.seatly-wood .brand{min-width:0;gap:12px;}
+.seatly-wood .brand .logo{background:none;width:84px;height:57px;padding:0;flex:none;border-radius:0;}
+.seatly-wood .brand .logo img{width:100%;height:100%;object-fit:contain;display:block;}
+.seatly-wood .school-mark{display:flex;align-items:center;justify-content:center;width:145px;height:55px;flex:none;margin-left:12px;}
+.seatly-wood .school-mark img{display:block;width:100%;height:100%;object-fit:contain;}
+.seatly-wood .top{gap:12px;}
+@media(max-width:760px){.seatly-wood .school-mark{width:92px;height:40px;margin-left:0}.seatly-wood .brand .logo{width:63px;height:44px}.seatly-wood .brand b{font-size:16px}.seatly-wood .brand small{font-size:10px}}
+@media(max-width:520px){.seatly-wood .school-mark{order:3;margin-left:auto;width:82px;height:32px}.seatly-wood .brand{flex:1 1 100%}.seatly-wood .top{flex-wrap:wrap}}
