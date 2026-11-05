@@ -38,7 +38,12 @@
       <section class="card">
         <div class="t-head">
           <h3>좌석 관리</h3>
-          <span>버튼을 누르면 해당 모듈이 바로 실행해요</span>
+          <form id="long-form" class="long-form">
+            자리비움이
+            <input id="long-min" type="number" min="1" max="600" required />
+            분 넘으면 장기 부재
+            <button class="btn" type="submit">저장</button>
+          </form>
         </div>
         <div class="t-scroll">
           <table>
@@ -141,6 +146,19 @@
         <button class="btn" data-dcmd="forget">연결 해제</button>
         <span id="d-pending" class="sub"></span>
       </div>
+      <!-- 상태 고정: 관리자가 '자동 판정'으로 돌릴 때까지 센서를 무시 -->
+      <form id="d-lock" class="d-lock">
+        <label
+          >상태 고정
+          <select id="c-lock">
+            <option value="-1">자동 판정 (센서)</option>
+            <option value="0">빈자리</option>
+            <option value="1">사용중</option>
+            <option value="2">자리비움</option>
+          </select></label
+        >
+        <button class="btn" type="submit">적용</button>
+      </form>
       <form id="d-cfg" class="d-cfg">
         <label
           >거리 차이 기준 (cm)<input

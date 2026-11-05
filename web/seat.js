@@ -74,12 +74,13 @@ export const withKind = (seats) =>
 export const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-// 자리 비움이 30분을 넘으면 장기 부재 (모듈이 장기부재를 보내도 같음)
-export const LONG_MIN = 30;
+// 자리 비움이 longMin분을 넘으면 장기 부재 (관리자 화면에서 바꾸면 settings/public.longMin)
+export let longMin = 30;
+export const setLongMin = (v) => (longMin = Number(v) > 0 ? Number(v) : 30);
 export const isLong = (s) =>
   s.kind === "away" &&
   (s.state === "장기부재" ||
-    Date.now() - (ms(s.since) ?? Date.now()) > LONG_MIN * 60000);
+    Date.now() - (ms(s.since) ?? Date.now()) > longMin * 60000);
 
 // 아이디로 가입한 계정(가짜 도메인)은 메일을 받을 수 없음
 export const realMail = (email) => !!email && !email.endsWith(DOMAIN);

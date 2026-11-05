@@ -26,6 +26,8 @@ import {
   esc,
   isLong,
   realMail,
+  setLongMin,
+  longMin,
 } from "./seat.js";
 
 const show = (msg, bad) => {
@@ -38,7 +40,9 @@ const ACT = {
   recalibrate: "재보정",
   forget: "연결 해제",
   config: "설정 변경",
+  force: "상태 고정",
 };
+const STATE_LABEL = ["빈자리", "사용중", "자리비움"];
 
 // 관리자 지시 문서: 마스터가 15초마다 읽어서 모듈에 전달
 const CONTROL = doc(db, "config", "control");
@@ -140,7 +144,7 @@ function renderSeats() {
             <td>${
               s.none
                 ? `<small class="sub">아직 신호 없음</small>`
-                : `<span class="pill ${isLong(s) ? "long" : s.kind}">${isLong(s) ? "장기 부재" : LABEL[s.kind]}</span> <small class="sub">${ago(s)}</small>`
+                : `<span class="pill ${isLong(s) ? "long" : s.kind}">${isLong(s) ? "장기 부재" : LABEL[s.kind]}</span>${s.locked ? ` <span class="pill off" title="관리자가 고정함 (모듈 '자세히'에서 해제)">고정</span>` : ""} <small class="sub">${ago(s)}</small>`
             }</td>
             <td>${s.distance != null ? esc(s.distance) + "cm" : "—"}</td>
             <td>${s.none ? "—" : seen(s)}</td>
@@ -217,6 +221,17 @@ function watch() {
     collection(db, "places"),
     (snap) => {
       places = Object.fromEntries(snap.docs.map((d) => [d.id, d.data().name]));
+      renderSeats();
+    },
+    fail,
+  );
+  // 장기 부재 기준 시간 (학생 화면과 같이 씀)
+  onSnapshot(
+    doc(db, "settings", "public"),
+    (snap) => {
+      setLongMin(snap.data()?.longMin);
+      if (document.activeElement !== $("long-min"))
+        $("long-min").value = longMin;
       renderSeats();
     },
     fail,
@@ -419,7 +434,10 @@ function openDetail(mac) {
       if (!d || d.module !== dMac) return; // 다른 모듈 값이 남아 있으면 무시
       const at = d.at?.toMillis?.();
       if (d.online && at && at !== dHist.at(-1)?.at)
-        dHist = [...dHist, { at, v: d.distance, b: d.baseline, c: d.diffCm }].slice(-HIST);
+        dHist = [
+          ...dHist,
+          { at, v: d.distance, b: d.baseline, c: d.diffCm },
+        ].slice(-HIST);
       dLast = d;
       renderDetail();
     },
@@ -452,10 +470,14 @@ const stat = (label, value, sub = "") =>
 // 모듈이 왜 그 상태로 판정했는지 (module.ino의 judge()와 같은 순서)
 function why(d) {
   const gap = Math.abs(d.distance - d.baseline);
-  if (d.forced) return "강제 퇴실 후 다음 움직임이 있을 때까지 빈자리로 유지 중";
+  if (d.locked)
+    return `관리자가 '${d.state}'(으)로 고정함 → 센서 무시 (아래 '상태 고정'에서 자동 판정으로 되돌리기)`;
+  if (d.forced)
+    return "강제 퇴실 후 다음 움직임이 있을 때까지 빈자리로 유지 중";
   if (d.motionAgo >= 0 && d.motionAgo < d.holdSec)
     return `${d.motionAgo}초 전에 움직임 → ${d.holdSec}초 안이라 사용중`;
-  if (!d.distance) return "반사파를 못 받아 물체를 판단할 수 없음 → 빈자리로 봄";
+  if (!d.distance)
+    return "반사파를 못 받아 물체를 판단할 수 없음 → 빈자리로 봄";
   if (gap > d.diffCm)
     return `움직임 없음 + 기준과 ${gap}cm 차이(기준 ${d.diffCm}cm 초과) → 물건만 있어 자리비움`;
   return `움직임 없음 + 기준과 ${gap}cm 차이(기준 ${d.diffCm}cm 이하) → 빈자리`;
@@ -473,13 +495,15 @@ function chart() {
   let cur = [];
   h.forEach((p, i) => {
     if (p.v) cur.push(`${x(i)},${y(p.v)}`);
-    else if (cur.length) lines.push(cur), (cur = []);
+    else if (cur.length) (lines.push(cur), (cur = []));
   });
   if (cur.length) lines.push(cur);
   $("d-chart").innerHTML =
     `<rect class="band" x="0" width="300" y="${y(b + c)}" height="${y(Math.max(b - c, 0)) - y(b + c)}"/>` +
     `<line class="base" x1="0" x2="300" y1="${y(b)}" y2="${y(b)}"/>` +
-    lines.map((l) => `<polyline class="dist" points="${l.join(" ")}"/>`).join("");
+    lines
+      .map((l) => `<polyline class="dist" points="${l.join(" ")}"/>`)
+      .join("");
 }
 
 function renderDetail() {
@@ -490,13 +514,16 @@ function renderDetail() {
   const m = modules.find((x) => x.id === dMac);
   const c = control.cmds?.[dMac];
   const wait = c && m && Number(c.seq) > m.ack ? c.action : null;
-  $("d-pending").textContent = wait ? `'${ACT[wait] ?? wait}' 처리 대기 중…` : "";
+  $("d-pending").textContent = wait
+    ? `'${ACT[wait] ?? wait}' 처리 대기 중…`
+    : "";
   document
-    .querySelectorAll("#detail [data-dcmd], #d-cfg button")
+    .querySelectorAll("#detail [data-dcmd], #d-cfg button, #d-lock button")
     .forEach((x) => (x.disabled = !!wait));
 
   if (!at) {
-    $("d-fresh").textContent = "마스터가 값을 보내기 시작할 때까지 기다리는 중 (최대 15초)";
+    $("d-fresh").textContent =
+      "마스터가 값을 보내기 시작할 때까지 기다리는 중 (최대 15초)";
     $("d-stats").innerHTML = "";
     $("d-why").textContent = "";
     return chart();
@@ -508,18 +535,33 @@ function renderDetail() {
     $("d-why").textContent = "";
     return chart();
   }
-  $("d-fresh").textContent = age > 10 ? `${age}초 전 값 (갱신이 늦어지고 있어요)` : `${age}초 전 값`;
+  $("d-fresh").textContent =
+    age > 10 ? `${age}초 전 값 (갱신이 늦어지고 있어요)` : `${age}초 전 값`;
   const gap = d.distance ? d.distance - d.baseline : null;
   const sig = d.rssi > -60 ? "좋음" : d.rssi > -75 ? "보통" : "약함";
   $("d-stats").innerHTML =
-    stat("지금 거리", d.distance ? `${d.distance} cm` : "0", d.distance ? "" : "반사파 못 받음") +
-    stat("기준 거리", `${d.baseline} cm`, gap == null ? "" : `차이 ${gap > 0 ? "+" : ""}${gap} cm`) +
+    stat(
+      "지금 거리",
+      d.distance ? `${d.distance} cm` : "0",
+      d.distance ? "" : "반사파 못 받음",
+    ) +
+    stat(
+      "기준 거리",
+      `${d.baseline} cm`,
+      gap == null ? "" : `차이 ${gap > 0 ? "+" : ""}${gap} cm`,
+    ) +
     stat(
       "PIR",
       `<span class="dot ${d.pir ? "on" : ""}"></span>${d.pir ? "감지 중" : "조용함"}`,
-      d.motionAgo < 0 ? "켜진 뒤 움직임 없음" : `마지막 움직임 ${dur(d.motionAgo)} 전`,
+      d.motionAgo < 0
+        ? "켜진 뒤 움직임 없음"
+        : `마지막 움직임 ${dur(d.motionAgo)} 전`,
     ) +
-    stat("판정", `<span class="pill ${{ 빈자리: "free", 사용중: "busy", 자리비움: "away" }[d.state] ?? "off"}">${esc(d.state)}</span>`) +
+    stat(
+      "판정",
+      `<span class="pill ${{ 빈자리: "free", 사용중: "busy", 자리비움: "away" }[d.state] ?? "off"}">${esc(d.state)}</span>`,
+      d.locked ? "관리자 고정" : "센서 자동",
+    ) +
     stat("신호 세기", `${d.rssi} dBm`, sig) +
     stat("켜진 시간", dur(d.uptime));
   $("d-why").textContent = why(d);
@@ -531,7 +573,23 @@ function renderDetail() {
     $("c-bright").value = d.bright;
     cfgFilled = true;
   }
+  // 상태 고정 선택칸: 고르는 중이 아니면 모듈의 지금 상태에 맞춘다
+  if (document.activeElement !== $("c-lock"))
+    $("c-lock").value = d.locked ? STATE_LABEL.indexOf(d.state) : -1;
 }
+
+// 상태 고정 / 자동 판정으로 되돌리기
+$("d-lock").onsubmit = (ev) => {
+  ev.preventDefault();
+  const state = +$("c-lock").value;
+  const text =
+    state < 0
+      ? "자동 판정(센서)으로 되돌릴까요?"
+      : `'${STATE_LABEL[state]}'(으)로 고정할까요? 해제할 때까지 센서를 무시해요.`;
+  if (!confirm(`${dMac} 모듈을 ${text}`)) return;
+  sendCmd(dMac, "force", dMac, { state });
+  $("c-lock").blur();
+};
 
 $("d-cfg").onsubmit = (ev) => {
   ev.preventDefault();
@@ -540,8 +598,22 @@ $("d-cfg").onsubmit = (ev) => {
     holdSec: +$("c-hold").value,
     bright: +$("c-bright").value,
   };
-  if (!confirm(`${dMac} 모듈 설정을 바꿀까요?\n거리 차이 ${v.diffCm}cm · 움직임 유지 ${v.holdSec}초 · 밝기 ${v.bright}`))
+  if (
+    !confirm(
+      `${dMac} 모듈 설정을 바꿀까요?\n거리 차이 ${v.diffCm}cm · 움직임 유지 ${v.holdSec}초 · 밝기 ${v.bright}`,
+    )
+  )
     return;
   sendCmd(dMac, "config", dMac, v);
   cfgFilled = false; // 모듈이 바뀐 값을 보고하면 다시 채움
+};
+
+// 장기 부재 기준 시간 저장: 학생 화면·관리자 화면이 바로 반영
+$("long-form").onsubmit = (ev) => {
+  ev.preventDefault();
+  const v = Math.round(+$("long-min").value);
+  setDoc(doc(db, "settings", "public"), { longMin: v }, { merge: true })
+    .then(() => show(`자리비움이 ${v}분 넘으면 장기 부재로 표시해요.`))
+    .catch(fail)
+    .finally(() => $("long-min").blur());
 };

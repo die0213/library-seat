@@ -1028,3 +1028,37 @@ td .btn + .btn {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* 장기 부재 기준 시간 입력 (좌석 관리 제목 옆) */
+.long-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.long-form input {
+  width: 64px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+
+/* 상세 창: 상태 고정 */
+.d-lock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.d-lock select {
+  margin-left: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}

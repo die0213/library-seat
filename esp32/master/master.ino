@@ -209,6 +209,7 @@ void handleRx(const Rx &r) {
   if (!m) return;
   m->lastHeard = millis();
   m->distance = r.msg.distance;
+  if ((m->last.flags ^ r.msg.flags) & FL_LOCKED) dirty = true;  // 고정·해제는 웹에 바로 표시
   m->last = r.msg;
   m->rssi = r.rssi;
   if (!m->online) {
@@ -264,6 +265,12 @@ void pollControl() {
     else if (action == "config")
       sendConfig(m.mac, atol(c["diffCm"]["integerValue"] | "15"), atol(c["holdSec"]["integerValue"] | "60"),
                  atol(c["bright"]["integerValue"] | "10"));
+    else if (action == "force") {  // state: 0 빈자리, 1 사용중, 2 자리비움, -1 자동 판정
+      long st = atol(c["state"]["integerValue"] | "-1");
+      Msg f = {PROTO_VER, MSG_FORCE, (uint8_t)(st >= 0 && st <= ST_AWAY ? st : FORCE_AUTO)};
+      ensurePeer(m.mac);
+      esp_now_send(m.mac, (const uint8_t *)&f, sizeof f);
+    }
   }
 }
 
@@ -287,7 +294,8 @@ void upload() {
     if (!m.seat.length() || !m.online) continue;  // 할당 안 됐거나 끊긴 모듈은 좌석에 안 올림
     if (seats.length()) seats += ",";
     seats += "\"" + m.seat + "\":{\"mapValue\":{\"fields\":{\"state\":" + strField(STATE_NAME[m.state]) +
-             ",\"distance\":" + intField(m.distance) + ",\"since\":" + timeField(m.since) + ",\"module\":" + strField(m.id) + "}}}";
+             ",\"distance\":" + intField(m.distance) + ",\"since\":" + timeField(m.since) + ",\"module\":" + strField(m.id) +
+             ",\"locked\":{\"booleanValue\":" + String(m.last.flags & FL_LOCKED ? "true" : "false") + "}}}}";
   }
   String body = "{\"fields\":{\"updatedAt\":" + timeField(nowIso()) +
                 ",\"seats\":{\"mapValue\":{\"fields\":{" + seats + "}}}" +
@@ -311,6 +319,7 @@ void uploadDetail() {
     f += ",\"distance\":" + intField(s.distance) + ",\"baseline\":" + intField(s.baseline);
     f += ",\"pir\":{\"booleanValue\":" + String(s.flags & FL_PIR ? "true" : "false") + "}";
     f += ",\"forced\":{\"booleanValue\":" + String(s.flags & FL_FORCED ? "true" : "false") + "}";
+    f += ",\"locked\":{\"booleanValue\":" + String(s.flags & FL_LOCKED ? "true" : "false") + "}";
     f += ",\"motionAgo\":" + intField(s.motionAgo == NO_MOTION ? -1 : s.motionAgo);
     f += ",\"uptime\":" + intField(s.uptime) + ",\"rssi\":" + intField(m->rssi);
     f += ",\"diffCm\":" + intField(s.diffCm) + ",\"holdSec\":" + intField(s.holdSec) + ",\"bright\":" + intField(s.bright);

@@ -19,7 +19,8 @@ import {
   withKind,
   esc,
   isLong,
-  LONG_MIN,
+  longMin,
+  setLongMin,
 } from "./seat.js";
 import { checkIn } from "./account.js";
 
@@ -134,4 +135,13 @@ onSnapshot(collection(db, "places"), (snap) => {
 setInterval(render, 30000); // "n분째"·확인 안 됨·장기 부재 표시 갱신
 // 브라우저가 인터넷 끊김을 먼저 알면 바로 배지에 반영
 addEventListener("offline", () => ((offline = true), render()));
-$("long-hint").textContent = `${LONG_MIN}분 넘게 비우면 장기 부재로 표시돼요`;
+// 장기 부재 기준 시간: 관리자가 바꾸면 바로 반영
+const showLongHint = () =>
+  ($("long-hint").textContent =
+    `${longMin}분 넘게 비우면 장기 부재로 표시돼요`);
+showLongHint();
+onSnapshot(doc(db, "settings", "public"), (snap) => {
+  setLongMin(snap.data()?.longMin);
+  showLongHint();
+  render();
+});

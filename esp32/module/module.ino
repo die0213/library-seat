@@ -13,8 +13,8 @@ const int PIN_TRIG = 6, PIN_ECHO = 5, PIN_PIR = 0, PIN_PIXEL = 8;
 const int NUM_PIXELS = 12;  // 네오픽셀 12구
 Adafruit_NeoPixel pixels(NUM_PIXELS, PIN_PIXEL, NEO_GRB + NEO_KHZ800);
 
-// 좌석 상태별 색 (웹 화면 색과 같게): 빈자리 초록, 사용중 빨강, 자리비움 주황
-const uint32_t STATE_COLOR[] = {0x00FF00, 0xFF0000, 0xFF8000};
+// 좌석 상태별 색: 빈자리 초록, 사용중 빨강, 자리비움 노랑 (주황은 약한 밝기에서 빨강과 구분이 안 됨)
+const uint32_t STATE_COLOR[] = {0x00FF00, 0xFF0000, 0xFFE000};
 const uint32_t COLOR_IDLE = 0xFFFFFF;  // 켜진 직후·마스터 찾는 중: 흰색
 uint32_t pixColor = COLOR_IDLE;
 
@@ -41,6 +41,9 @@ volatile int fails = 0;
 int baseline = 0;         // 빈 자리일 때의 거리(cm)
 bool forcedFree = false;  // 강제 퇴실 후: 다음 움직임까지 빈자리 유지
 unsigned long lastMotion = 0;
+int lockState = -1;                       // 관리자가 고정한 상태 (-1 = 센서로 자동 판정)
+volatile uint8_t newLock = FORCE_AUTO;    // 마스터가 보낸 고정 명령 (loop에서 적용)
+volatile bool wantLock = false;
 
 // ---------- 센서 ----------
 int readDistance() {
@@ -83,6 +86,7 @@ SeatState judge(int dist) {
   } else {
     pirSince = 0;
   }
+  if (lockState >= 0) return (SeatState)lockState;  // 관리자가 고정하면 센서 무시
   if (forcedFree) return ST_FREE;
   bool object = dist > 0 && abs(dist - baseline) > cfgDiff;
   bool moving = lastMotion && millis() - lastMotion < cfgHold * 1000UL;
@@ -135,6 +139,10 @@ void onRecv(const esp_now_recv_info *info, const uint8_t *data, int len) {
     case MSG_CONFIG:
       newCfg = *m;
       wantConfig = true;
+      break;
+    case MSG_FORCE:
+      newLock = m->state;
+      wantLock = true;
       break;
   }
 }
@@ -229,6 +237,12 @@ void loop() {
     applyConfig(newCfg);
     lastState = -1;  // 바뀐 설정을 바로 보고
   }
+  if (wantLock) {
+    wantLock = false;
+    lockState = newLock <= ST_AWAY ? newLock : -1;
+    forcedFree = false;
+    Serial.printf(lockState < 0 ? "상태 고정 해제: 자동 판정\n" : "상태 고정: %d\n", lockState);
+  }
 
   int dist = readDistance();
   SeatState st = judge(dist);
@@ -237,7 +251,7 @@ void loop() {
     Msg m = {PROTO_VER, MSG_STATUS, (uint8_t)st};
     m.distance = dist;
     m.baseline = baseline;
-    m.flags = (digitalRead(PIN_PIR) == HIGH ? FL_PIR : 0) | (forcedFree ? FL_FORCED : 0);
+    m.flags = (digitalRead(PIN_PIR) == HIGH ? FL_PIR : 0) | (forcedFree ? FL_FORCED : 0) | (lockState >= 0 ? FL_LOCKED : 0);
     m.motionAgo = lastMotion ? min((millis() - lastMotion) / 1000, 65534UL) : NO_MOTION;
     m.uptime = millis() / 1000;
     m.diffCm = cfgDiff;

@@ -17,6 +17,14 @@ service cloud.firestore {
       allow read: if isAdmin() || isMaster();
       allow write: if isAdmin();
     }
+    // 공개 설정 (settings/public.longMin: 장기 부재 기준 분): 누구나 보기, 관리자만 고치기
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['longMin'])
+        && request.resource.data.longMin is int
+        && request.resource.data.longMin >= 1 && request.resource.data.longMin <= 600;
+    }
     // 좌석 위치 이름: 누구나 보기, 관리자만 고치기
     match /places/{seatId} {
       allow read: if true;
