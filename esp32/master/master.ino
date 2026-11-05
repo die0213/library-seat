@@ -279,6 +279,7 @@ void setup() {
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   WiFi.setTxPower(WIFI_POWER_8_5dBm);  // 슈퍼미니: 15dBm 이상이면 연결 실패
   while (WiFi.status() != WL_CONNECTED) delay(200);
+  WiFi.setSleep(false);  // 절전 모드면 무선이 자주 꺼져 모듈의 ESP-NOW 신호를 놓친다
   showWifi();
   Serial.printf("와이파이 연결: 채널 %d, %d dBm\n", WiFi.channel(), WiFi.RSSI());
 

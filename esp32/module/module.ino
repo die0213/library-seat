@@ -19,6 +19,7 @@ const uint8_t BROADCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 enum LinkMode { SEARCHING, LINKED, FORGOTTEN };
 volatile LinkMode linkMode = SEARCHING;
 uint8_t masterMac[6];
+volatile uint8_t masterCh = 0;  // 마스터 응답이 실제로 들어온 채널
 volatile bool gotHere = false, wantReset = false, wantCalibrate = false;
 volatile int fails = 0;
 
@@ -75,6 +76,7 @@ void onRecv(const esp_now_recv_info *info, const uint8_t *data, int len) {
   switch (m->type) {
     case MSG_HERE:
       memcpy(masterMac, mac, 6);
+      masterCh = info->rx_ctrl->channel;  // 응답이 늦게 와서 채널이 넘어갔어도 정확한 채널을 기억
       gotHere = true;
       break;
     case MSG_RESET: wantReset = true; break;
@@ -107,10 +109,11 @@ void searchMaster() {
       esp_now_send(BROADCAST, (const uint8_t *)&hello, sizeof hello);
       delay(150);
       if (gotHere) {
+        esp_wifi_set_channel(masterCh, WIFI_SECOND_CHAN_NONE);  // 마스터 채널로 고정
         addPeer(masterMac);
         fails = 0;
         linkMode = LINKED;
-        Serial.printf("마스터 찾음: 채널 %d\n", ch);
+        Serial.printf("마스터 찾음: 채널 %d\n", masterCh);
       }
     }
   }
@@ -124,6 +127,7 @@ void setup() {
 
   WiFi.mode(WIFI_STA);  // ESP-NOW만 쓰므로 공유기에는 접속하지 않음
   WiFi.disconnect();
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);  // 슈퍼미니: 출력이 크면 전송 실패 (마스터와 같은 값)
   esp_now_init();
   esp_now_register_recv_cb(onRecv);
   esp_now_register_send_cb(onSent);
