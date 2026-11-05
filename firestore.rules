@@ -4,25 +4,20 @@ service cloud.firestore {
     // 계정 구분은 이메일이 아니라 계정 UID로 한다
     // (이메일로 하면 아직 안 만든 주소를 누군가 먼저 가입해서 권한을 가로챌 수 있음)
     function isAdmin() { return request.auth != null && request.auth.uid == '5eLGbLmSGMbiLDQOExknqu2XI5m2'; }
-    // 모듈이 맡은 좌석: 관리자가 관리자 화면에서 modules/{모듈 UID}.seat 로 할당
-    function moduleSeat() {
-      let p = /databases/$(database)/documents/modules/$(request.auth.uid);
-      return request.auth != null && exists(p) ? get(p).data.get('seat', null) : null;
-    }
+    // 마스터 ESP32 계정 (master@library-seat.com)
+    function isMaster() { return request.auth != null && request.auth.uid == 'Iio2YdvdFiTyiUEl4snYdCZBLIL2'; }
 
-    // 좌석 상태: 누구나 보기. 모듈은 자기 좌석만, 관리자는 전부 쓰기
-    match /seats/{seatId} {
+    // 마스터가 올리는 좌석·모듈 상태 (live/status 문서 하나): 누구나 보기, 마스터만 쓰기
+    match /live/{docId} {
       allow read: if true;
-      allow write: if isAdmin() || moduleSeat() == seatId;
+      allow write: if isMaster();
     }
-    // 명령(강제 퇴실·재보정): 관리자만 쓰기, 모듈은 자기 좌석 명령만 읽고 실행 후 지우기
-    match /commands/{seatId} {
-      allow read, delete: if isAdmin() || moduleSeat() == seatId;
-      allow create, update: if isAdmin()
-        && request.resource.data.action in ['reset', 'recalibrate'];
+    // 관리자 지시 (config/control: 좌석 할당 assign, 명령 cmds): 관리자가 쓰고 마스터가 읽음
+    match /config/{docId} {
+      allow read: if isAdmin() || isMaster();
+      allow write: if isAdmin();
     }
     // 좌석 위치 이름: 누구나 보기, 관리자만 고치기
-    // (seats 문서는 모듈이 통째로 덮어쓰므로 따로 둔다)
     match /places/{seatId} {
       allow read: if true;
       allow delete: if isAdmin();
@@ -30,19 +25,6 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name'])
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 30;
-    }
-    // 모듈 등록: ESP32가 켜지면 스스로 등록(이메일·마지막 신호), 좌석 할당은 관리자만
-    match /modules/{uid} {
-      function isSelf() { return request.auth != null && request.auth.uid == uid; }
-      allow read: if isSelf() || isAdmin();
-      allow create: if isSelf()
-        && request.resource.data.keys().hasOnly(['email', 'lastSeen'])
-        && request.resource.data.email == request.auth.token.email;
-      allow update: if (isSelf()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'lastSeen'])
-          && request.resource.data.email == request.auth.token.email)
-        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seat']));
-      allow delete: if isAdmin();
     }
     // 회원 정보: 본인과 관리자만 읽기
     match /users/{uid} {

@@ -6,10 +6,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
   collection,
+  doc,
   onSnapshot,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import {
   $,
+  liveSeats,
   ADMIN,
   LABEL,
   placeOf,
@@ -108,16 +110,16 @@ filterBtns.forEach((c) => {
   };
 });
 
-// 좌석 상태 실시간 표시. 실패하면 "불러오는 중"에 멈추지 않고 이유를 보여 준다
+// 좌석 상태 실시간 표시 (마스터가 올리는 live/status). 실패하면 "불러오는 중"에 멈추지 않고 이유를 보여 준다
 onSnapshot(
-  collection(db, "seats"),
+  doc(db, "live", "status"),
   { includeMetadataChanges: true }, // 서버 연결이 끊겼는지(fromCache)도 받기
   (snap) => {
     offline = snap.metadata.fromCache;
     // 처음 연결 때 캐시만 있는 상태는 건너뛰고 서버 응답을 기다린다
     if (!loaded && offline && navigator.onLine) return;
     loaded = true;
-    seats = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    seats = liveSeats(snap.data());
     render();
   },
   (e) =>

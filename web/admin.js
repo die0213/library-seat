@@ -11,12 +11,13 @@ import {
   onSnapshot,
   setDoc,
   deleteDoc,
+  deleteField,
   writeBatch,
   updateDoc,
-  serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import {
   $,
+  liveSeats,
   ADMIN,
   LABEL,
   seen,
@@ -32,7 +33,10 @@ const show = (msg, bad) => {
   $("msg").classList.toggle("bad", !!bad);
 };
 const fail = (e) => show("실패: " + (e.code ?? e.message), true);
-const ACT = { reset: "강제 퇴실", recalibrate: "재보정" };
+const ACT = { reset: "강제 퇴실", recalibrate: "재보정", forget: "연결 해제" };
+
+// 관리자 지시 문서: 마스터가 15초마다 읽어서 모듈에 전달
+const CONTROL = doc(db, "config", "control");
 
 $("logout").onclick = () =>
   signOut(auth).then(() => (location.href = "index.html"));
@@ -48,8 +52,30 @@ onAuthStateChanged(auth, (user) => {
 let seats = [];
 let users = [];
 let places = {}; // 좌석 → 위치 이름
-let pending = {}; // 좌석 → 아직 모듈이 가져가지 않은 명령
-let modules = []; // 등록된 모듈 { id(UID), email, lastSeen, seat }
+let live = {}; // 마스터가 올린 live/status { seats, modules, updatedAt }
+let control = {}; // 관리자 지시 config/control { assign: {MAC: 좌석}, cmds: {MAC: {action, seq}} }
+let modules = []; // 마스터에 붙은 모듈 { id(MAC), online, ack, seat }
+
+// live·control을 합쳐 모듈 목록을 만든다
+function buildModules() {
+  const fresh =
+    live.updatedAt?.toMillis && Date.now() - live.updatedAt.toMillis() < 120000;
+  modules = Object.entries(live.modules ?? {})
+    .map(([id, v]) => ({
+      id,
+      online: fresh && v.online, // 마스터가 2분 넘게 안 올리면 마스터째 끊김
+      ack: Number(v.ack ?? 0),
+      seat: control.assign?.[id] || null,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+// 좌석 → 아직 마스터가 처리하지 않은 명령 (명령 번호 seq가 모듈의 ack보다 크면 대기 중)
+function pendingOf(seat) {
+  const m = modules.find((x) => x.seat === seat);
+  const c = m && control.cmds?.[m.id];
+  return c && Number(c.seq) > m.ack ? c.action : null;
+}
 
 // 등록된 좌석 번호 목록 (위치 이름이 있거나 신호를 보낸 적 있는 좌석)
 const seatIds = () =>
@@ -64,8 +90,7 @@ function renderModules() {
   $("module-rows").innerHTML = modules.length
     ? modules
         .map((m) => {
-          const on =
-            m.lastSeen?.toMillis && Date.now() - m.lastSeen.toMillis() < 120000;
+          const on = m.online;
           const opts = ids
             .map((id) => {
               const other = modules.find((x) => x.seat === id && x.id !== m.id);
@@ -73,17 +98,18 @@ function renderModules() {
             })
             .join("");
           return `<tr>
-            <td>${esc(m.email)}</td>
+            <td><b>${esc(m.id)}</b></td>
             <td><span class="pill ${on ? "free" : "off"}">${on ? "연결됨" : "연결 끊김"}</span></td>
-            <td>${seen({ updatedAt: m.lastSeen })}</td>
+            <td>${seen(live)}</td>
             <td><select class="mod-seat" data-mod="${esc(m.id)}">
               <option value="" ${m.seat ? "" : "selected"}>할당 안 함</option>${opts}
             </select></td>
-            <td>${m.seat ? "" : `<small class="sub">좌석을 고르면 작동해요</small>`}</td>
+            <td>${m.seat ? "" : `<small class="sub">좌석을 고르면 작동해요</small>`}
+              <button class="btn" data-forget="${esc(m.id)}" title="모듈은 리셋 버튼을 눌러야 다시 붙어요">연결 해제</button></td>
           </tr>`;
         })
         .join("")
-    : `<tr><td colspan="5" class="none">아직 등록된 모듈이 없어요. ESP32를 켜면 자동으로 나타나요</td></tr>`;
+    : `<tr><td colspan="5" class="none">아직 마스터에 붙은 모듈이 없어요. 마스터와 모듈을 켜면 자동으로 나타나요</td></tr>`;
 }
 
 function renderSeats() {
@@ -101,7 +127,7 @@ function renderSeats() {
   $("seat-rows").innerHTML = rows.length
     ? rows
         .map((s) => {
-          const p = pending[s.id];
+          const p = pendingOf(s.id);
           return `<tr>
             <td><b>${esc(s.id)}</b></td>
             <td class="place-cell"><input class="place-in" data-place="${esc(s.id)}" value="${esc(places[s.id])}" maxlength="30" placeholder="예: 2층 창가 1번" /><button class="btn" data-save="${esc(s.id)}">저장</button></td>
@@ -159,10 +185,23 @@ function renderUsers() {
 }
 
 function watch() {
+  // 마스터가 올리는 좌석·모듈 상태
   onSnapshot(
-    collection(db, "seats"),
+    doc(db, "live", "status"),
     (snap) => {
-      seats = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      live = snap.data() ?? {};
+      seats = liveSeats(live);
+      buildModules();
+      renderSeats();
+    },
+    fail,
+  );
+  // 관리자 지시 (할당·명령): 바꾸면 바로 표에 반영
+  onSnapshot(
+    CONTROL,
+    (snap) => {
+      control = snap.data() ?? {};
+      buildModules();
       renderSeats();
     },
     fail,
@@ -176,26 +215,6 @@ function watch() {
     fail,
   );
   onSnapshot(
-    collection(db, "modules"),
-    (snap) => {
-      modules = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (a.email ?? "").localeCompare(b.email ?? ""));
-      renderModules();
-    },
-    fail,
-  );
-  onSnapshot(
-    collection(db, "commands"),
-    (snap) => {
-      pending = Object.fromEntries(
-        snap.docs.map((d) => [d.id, d.data().action]),
-      );
-      renderSeats();
-    },
-    fail,
-  );
-  onSnapshot(
     collection(db, "users"),
     (snap) => {
       users = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -203,7 +222,7 @@ function watch() {
     },
     fail,
   );
-  setInterval(renderSeats, 30000);
+  setInterval(() => (buildModules(), renderSeats()), 30000);
 }
 
 // 표 안 버튼은 data-* 속성으로 구분 (문자열을 onclick에 끼워 넣지 않음)
@@ -231,39 +250,52 @@ document.addEventListener("change", (ev) => {
   const other = seat && modules.find((m) => m.seat === seat && m.id !== me.id);
   if (
     other &&
-    !confirm(`${seat} 좌석은 ${other.email}이 맡고 있어요. 이 모듈로 바꿀까요?`)
+    !confirm(`${seat} 좌석은 ${other.id}이 맡고 있어요. 이 모듈로 바꿀까요?`)
   ) {
     sel.blur();
     return renderModules();
   }
-  const b = writeBatch(db);
-  if (other) b.update(doc(db, "modules", other.id), { seat: null });
-  b.update(doc(db, "modules", me.id), { seat });
-  b.commit()
+  // config/control.assign 에 {MAC: 좌석} 저장 → 마스터가 15초 안에 읽어 감
+  const assign = { [me.id]: seat ?? deleteField() };
+  if (other) assign[other.id] = deleteField();
+  setDoc(CONTROL, { assign }, { merge: true })
     .then(() =>
       show(
         seat
-          ? `${me.email} → ${seat} 좌석에 할당했어요.`
-          : `${me.email}의 할당을 풀었어요.`,
+          ? `${me.id} → ${seat} 좌석에 할당했어요. 15초 안에 반영돼요.`
+          : `${me.id}의 할당을 풀었어요.`,
       ),
     )
     .catch(fail)
     .finally(() => sel.blur());
 });
 
-// 좌석 삭제: 위치 이름·상태·대기 명령을 지우고, 맡은 모듈의 할당도 푼다
+// 좌석 삭제: 위치 이름을 지우고, 맡은 모듈의 할당도 푼다 (상태는 마스터가 다음 업로드 때 뺌)
 async function deleteSeat(id) {
   if (!confirm(`${id} 좌석을 삭제할까요? 학생 화면에서도 사라져요.`)) return;
   const b = writeBatch(db);
   b.delete(doc(db, "places", id));
-  b.delete(doc(db, "seats", id));
-  b.delete(doc(db, "commands", id));
-  modules
-    .filter((m) => m.seat === id)
-    .forEach((m) => b.update(doc(db, "modules", m.id), { seat: null }));
+  const assign = Object.fromEntries(
+    Object.entries(control.assign ?? {})
+      .filter(([, seat]) => seat === id)
+      .map(([mac]) => [mac, deleteField()]),
+  );
+  if (Object.keys(assign).length) b.set(CONTROL, { assign }, { merge: true });
   await b
     .commit()
     .then(() => show(`${id} 좌석을 삭제했어요.`))
+    .catch(fail);
+}
+
+// 명령 보내기: seq(지금 시각, 초)가 모듈의 ack보다 크면 마스터가 한 번 실행하고 ack를 올림
+function sendCmd(mac, action, label) {
+  const seq = Math.floor(Date.now() / 1000);
+  setDoc(CONTROL, { cmds: { [mac]: { action, seq } } }, { merge: true })
+    .then(() =>
+      show(
+        `${label}에 '${ACT[action]}' 명령을 보냈어요. 마스터가 처리하면 '대기 중'이 사라져요 (15초 안).`,
+      ),
+    )
     .catch(fail);
 }
 
@@ -289,24 +321,27 @@ document.addEventListener("click", (ev) => {
   const del = ev.target.closest("button[data-del]");
   if (del) return deleteSeat(del.dataset.del);
   const b = ev.target.closest(
-    "button[data-cmd], button[data-reset], button[data-ban]",
+    "button[data-cmd], button[data-forget], button[data-reset], button[data-ban]",
   );
   if (!b) return;
   const d = b.dataset;
 
-  // 좌석 명령: commands/{좌석}에 기록하면 모듈이 읽어서 실행하고 지움
+  // 좌석 명령: 그 좌석을 맡은 모듈(MAC) 앞으로 config/control.cmds 에 기록
   if (d.cmd) {
+    const m = modules.find((x) => x.seat === d.seat);
+    if (!m) return show(`${d.seat} 좌석에 할당된 모듈이 없어요.`, true);
     if (!confirm(`${d.seat} 좌석에 '${ACT[d.cmd]}' 명령을 보낼까요?`)) return;
-    setDoc(doc(db, "commands", d.seat), {
-      action: d.cmd,
-      at: serverTimestamp(),
-    })
-      .then(() =>
-        show(
-          `${d.seat}에 '${ACT[d.cmd]}' 명령을 보냈어요. 모듈이 가져가면 '대기 중'이 사라져요.`,
-        ),
+    sendCmd(m.id, d.cmd, d.seat);
+  }
+  // 연결 해제: 마스터가 모듈을 목록에서 빼고, 모듈은 리셋 전까지 대기 (확장성 시연용)
+  if (d.forget) {
+    if (
+      !confirm(
+        `${d.forget} 모듈의 연결을 해제할까요? 모듈 리셋 버튼을 누르면 다시 붙어요.`,
       )
-      .catch(fail);
+    )
+      return;
+    sendCmd(d.forget, "forget", d.forget);
   }
 
   // 비밀번호: 회원 메일로 재설정 링크 (브라우저에서 남의 비밀번호를 직접 바꿀 수 없음)

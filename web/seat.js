@@ -4,10 +4,20 @@ export const ADMIN = "admin" + DOMAIN; // firestore.rules의 관리자 이메일
 
 export const $ = (id) => document.getElementById(id);
 
-// 좌석 상태 → 카드 색 (모듈이 올리는 state 값 기준)
+// 마스터가 올리는 live/status 문서 → 좌석 목록 [{ id, state, distance, since, module, updatedAt }]
+// 좌석마다 시각이 따로 없으므로 문서 전체의 updatedAt(마지막 업로드)을 붙인다
+export const liveSeats = (data) =>
+  Object.entries(data?.seats ?? {}).map(([id, v]) => ({
+    id,
+    ...v,
+    updatedAt: data.updatedAt,
+  }));
+
+// 좌석 상태 → 카드 색 (마스터가 올리는 state 값 기준)
 const KIND = {
   빈자리: "free",
   사용중: "busy",
+  자리비움: "away",
   잠시비움: "away",
   장기부재: "away",
 };
@@ -68,7 +78,8 @@ export const esc = (v) =>
 export const LONG_MIN = 30;
 export const isLong = (s) =>
   s.kind === "away" &&
-  (s.state === "장기부재" || Date.now() - (ms(s.since) ?? Date.now()) > LONG_MIN * 60000);
+  (s.state === "장기부재" ||
+    Date.now() - (ms(s.since) ?? Date.now()) > LONG_MIN * 60000);
 
 // 아이디로 가입한 계정(가짜 도메인)은 메일을 받을 수 없음
 export const realMail = (email) => !!email && !email.endsWith(DOMAIN);
