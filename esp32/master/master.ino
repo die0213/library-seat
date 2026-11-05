@@ -19,6 +19,8 @@ const unsigned long UPLOAD_EVERY = 60000;   // 변화가 없어도 올리는 간
 const unsigned long UPLOAD_GAP = 2000;      // 연속 변화는 묶어서 올리는 최소 간격
 const unsigned long OFFLINE_AFTER = 20000;  // 이 시간 동안 소식이 없으면 모듈 끊김
 
+const int PIN_LED = 8;  // C3 슈퍼미니 보드의 파란 LED (LOW일 때 켜짐)
+
 struct Module {
   bool used;
   uint8_t mac[6];
@@ -263,15 +265,21 @@ void upload() {
 }
 
 // ---------- 시작 ----------
+// 핫스팟에 붙어 있으면 파란불 켜기
+void showWifi() { digitalWrite(PIN_LED, WiFi.status() == WL_CONNECTED ? LOW : HIGH); }
+
 void setup() {
   Serial.begin(115200);
   delay(1000);
   rxQueue = xQueueCreate(32, sizeof(Rx));
+  pinMode(PIN_LED, OUTPUT);
+  digitalWrite(PIN_LED, HIGH);  // 접속 전에는 꺼 둠
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   WiFi.setTxPower(WIFI_POWER_8_5dBm);  // 슈퍼미니: 15dBm 이상이면 연결 실패
   while (WiFi.status() != WL_CONNECTED) delay(200);
+  showWifi();
   Serial.printf("와이파이 연결: 채널 %d, %d dBm\n", WiFi.channel(), WiFi.RSSI());
 
   configTime(0, 0, "pool.ntp.org");
@@ -297,6 +305,7 @@ void loop() {
       dirty = true;
     }
 
+  showWifi();
   if (WiFi.status() != WL_CONNECTED) {  // 핫스팟이 끊기면 다시 접속
     WiFi.reconnect();
     delay(1000);
