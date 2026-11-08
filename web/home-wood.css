@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap');
 /* SEATLY Modern Walnut — home page only.
    Load AFTER style.css in index.html. No Firebase/JS changes required.
    Existing IDs, status classes and [hidden] behavior are preserved. */
@@ -68,7 +69,7 @@ body.seatly-wood {
 @media(prefers-reduced-motion:reduce){.seatly-wood .seat{transition:none}.seatly-wood .seat:hover{transform:none}}
 
 /* Round Gothic + dual logos: homepage only */
-@import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap');
+
 body.seatly-wood {font-family:'Gowun Dodum',Pretendard,system-ui,sans-serif;}
 .seatly-wood .brand b,.seatly-wood .hero h1,.seatly-wood .bar h2,.seatly-wood .away-head h3,.seatly-wood .stat b,.seatly-wood .seat .id {font-family:'Jua','Gowun Dodum',sans-serif;font-weight:400;}
 .seatly-wood .chip,.seatly-wood .dark-btn,.seatly-wood .ghost,.seatly-wood .seat .state{font-weight:700;}
