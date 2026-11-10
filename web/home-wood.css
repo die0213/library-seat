@@ -81,3 +81,19 @@ body.seatly-wood {font-family:'Gowun Dodum',Pretendard,system-ui,sans-serif;}
 .seatly-wood .top{gap:12px;}
 @media(max-width:760px){.seatly-wood .school-mark{width:92px;height:40px;margin-left:0}.seatly-wood .brand .logo{width:63px;height:44px}.seatly-wood .brand b{font-size:16px}.seatly-wood .brand small{font-size:10px}}
 @media(max-width:520px){.seatly-wood .school-mark{order:3;margin-left:auto;width:82px;height:32px}.seatly-wood .brand{flex:1 1 100%}.seatly-wood .top{flex-wrap:wrap}}
+/* 홈 화면 전체 글꼴 통일 */
+.seatly-wood,
+.seatly-wood *,
+.seatly-wood *::before,
+.seatly-wood *::after {
+  font-family: "Pretendard", sans-serif;
+}
+
+.seatly-wood h1,
+.seatly-wood h2,
+.seatly-wood h3,
+.seatly-wood button,
+.seatly-wood .stat b {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
