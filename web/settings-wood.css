@@ -1,0 +1,366 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap');
+
+/* 정누해 내 설정 페이지 */
+
+.settings-wood {
+  --wood-dark: #433126;
+  --wood-mid: #70513b;
+  --wood-bg: #f3f0e9;
+  --wood-line: #e5ded4;
+  --wood-muted: #918475;
+
+  margin: 0;
+  min-height: 100vh;
+  background: var(--wood-bg);
+  color: var(--wood-dark);
+  font-family: "Gowun Dodum", sans-serif;
+}
+
+.settings-wood *,
+.settings-wood *::before,
+.settings-wood *::after {
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.settings-wood [hidden] {
+  display: none !important;
+}
+
+/* 상단 */
+.settings-wood .top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 5%;
+  background: #fffdfa;
+  border-bottom: 1px solid var(--wood-line);
+}
+
+.settings-wood .brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--wood-dark);
+  text-decoration: none;
+}
+
+.settings-wood .team-logo {
+  width: 85px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.settings-wood .gachon-logo {
+  width: 100px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.settings-wood .brand b {
+  display: block;
+  font-size: 19px;
+  color: var(--wood-dark);
+}
+
+.settings-wood .brand small {
+  display: block;
+  color: var(--wood-muted);
+  font-size: 12px;
+}
+
+.settings-wood .me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-wood .ghost {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #eee8e0;
+  color: var(--wood-dark);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.settings-wood #logout {
+  border: 0;
+  background: var(--wood-dark);
+  color: #fff;
+  cursor: pointer;
+}
+
+/* 본문 */
+.settings-wood .settings {
+  width: min(720px, 100%);
+  max-width: none;
+  margin: 0 auto;
+  padding: 48px 20px 64px;
+  display: grid;
+  gap: 22px;
+}
+
+.settings-wood .settings-heading {
+  margin-bottom: 8px;
+}
+
+.settings-wood .eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #987d61;
+}
+
+.settings-wood .settings h1 {
+  margin: 0 0 8px;
+  color: var(--wood-dark);
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.settings-wood .settings-heading p {
+  margin: 0;
+  color: var(--wood-muted);
+  font-size: 14px;
+}
+
+/* 카드 */
+.settings-wood .card {
+  padding: 30px;
+  background: #fffdfa;
+  border: 1px solid var(--wood-line);
+  border-radius: 22px;
+  box-shadow: 0 10px 28px rgba(67,49,38,.06);
+}
+
+.settings-wood .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.settings-wood .section-heading h3 {
+  margin: 0;
+  color: var(--wood-dark);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.settings-wood .section-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 11px;
+  background: #eee6dc;
+  color: var(--wood-mid);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.settings-wood .section-description {
+  margin: -4px 0 20px;
+  color: var(--wood-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* 계정 정보 */
+.settings-wood .info {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.settings-wood .info dt {
+  color: var(--wood-muted);
+}
+
+.settings-wood .info dd {
+  margin: 0;
+  color: var(--wood-dark);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* 입력창 */
+.settings-wood input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #ded6cc;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--wood-dark);
+  font-size: 14px;
+}
+
+.settings-wood input:focus {
+  outline: 2px solid #b69b7e;
+  border-color: transparent;
+}
+
+.settings-wood label {
+  display: block;
+  margin-bottom: 18px;
+  color: var(--wood-dark);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.settings-wood label input {
+  margin-top: 8px;
+}
+
+/* 이름 변경 */
+.settings-wood #name-form {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.settings-wood #name-form input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.settings-wood .primary {
+  width: auto;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 22px;
+  background: var(--wood-dark);
+  color: #fff;
+  border: 0;
+  border-radius: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.settings-wood .primary:hover {
+  background: #604634;
+}
+
+/* 비밀번호 변경 */
+.settings-wood #pw-form .primary {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* 회원 탈퇴 */
+.settings-wood .danger {
+  border-color: #ead6d0;
+  background: #fffdfa;
+}
+
+.settings-wood .danger-icon {
+  background: #f8e8e3;
+  color: #a45c4b;
+}
+
+.settings-wood .danger .hint {
+  margin: 0 0 18px;
+  color: #96796f;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.settings-wood #delete {
+  padding: 12px 22px;
+  border: 1px solid #e4c4bb;
+  border-radius: 11px;
+  background: #f7e8e3;
+  color: #a04e40;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.settings-wood #delete:hover {
+  background: #f0d9d1;
+}
+
+/* 안내 메시지 */
+.settings-wood .note {
+  margin: 0;
+  min-height: 0;
+  color: var(--wood-mid);
+  font-size: 14px;
+}
+
+.settings-wood .note.bad {
+  color: #a04e40;
+}
+
+.settings-wood .settings-footer {
+  padding-top: 10px;
+  color: #a39789;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* 모바일 */
+@media (max-width: 600px) {
+  .settings-wood .top {
+    padding: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .settings-wood .brand {
+    gap: 8px;
+  }
+
+  .settings-wood .team-logo {
+    width: 60px;
+    height: 45px;
+  }
+
+  .settings-wood .gachon-logo {
+    width: 65px;
+    height: 45px;
+  }
+
+  .settings-wood .brand b {
+    font-size: 15px;
+  }
+
+  .settings-wood .brand small {
+    font-size: 10px;
+  }
+
+  .settings-wood .me {
+    gap: 6px;
+  }
+
+  .settings-wood .ghost {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .settings-wood .settings {
+    padding: 28px 16px 48px;
+  }
+
+  .settings-wood .settings h1 {
+    font-size: 27px;
+  }
+
+  .settings-wood .card {
+    padding: 22px;
+    border-radius: 18px;
+  }
+
+  .settings-wood .info {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+}
