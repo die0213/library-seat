@@ -1,88 +1,158 @@
+
 <!doctype html>
 <html lang="ko">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>내 설정 · 도서관 좌석</title>
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
-    />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233b6ef5%22/%3E%3Cpath d=%22M9 9h6v6H9zM17 9h6v6h-6zM9 17h6v6H9zM17 17h6v6h-6z%22 fill=%22white%22/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <header class="top">
-      <a class="brand" href="index.html">
-        <span class="logo">▦</span>
-        <div><b>도서관 좌석</b><small>빌런 감지 시스템 ver2.0</small></div>
-      </a>
-      <div class="me">
-        <a id="back" class="ghost line" href="index.html">← 돌아가기</a>
-        <button id="logout" class="ghost">로그아웃</button>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>내 설정 | 정누해 도서관 좌석</title>
+
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="settings-wood.css" />
+</head>
+
+<body class="settings-wood">
+
+  <header class="top">
+    <a class="brand" href="index.html">
+      <img
+        src="assets/team-logo.png"
+        alt="정누해 로고"
+        class="team-logo"
+      />
+      <div>
+        <b>도서관 좌석</b>
+        <small>빌런 감지 시스템 ver2.0</small>
       </div>
-    </header>
+      <img
+        src="assets/gachon-logo.png"
+        alt="가천대학교 로고"
+        class="gachon-logo"
+      />
+    </a>
 
-    <!-- 로그인 확인 전에는 숨김 -->
-    <main id="page" class="settings" hidden>
+    <div class="me">
+      <a id="back" class="ghost line" href="index.html">
+        ← 돌아가기
+      </a>
+      <button id="logout" class="ghost" type="button">
+        로그아웃
+      </button>
+    </div>
+  </header>
+
+  <!-- 로그인 확인 전에는 숨김 -->
+  <main id="page" class="settings" hidden>
+
+    <div class="settings-heading">
+      <span class="eyebrow">MY ACCOUNT</span>
       <h1>내 설정</h1>
-      <p id="msg" class="note"></p>
+      <p>계정 정보와 개인정보를 관리할 수 있어요.</p>
+    </div>
 
-      <section class="card">
+    <p id="msg" class="note" aria-live="polite"></p>
+
+    <section class="card">
+      <div class="section-heading">
+        <span class="section-icon">01</span>
         <h3>계정 정보</h3>
-        <dl class="info">
-          <dt>이메일</dt>
-          <dd id="email"></dd>
-          <dt>로그인 방식</dt>
-          <dd id="provider"></dd>
-        </dl>
-      </section>
+      </div>
 
-      <section class="card">
+      <dl class="info">
+        <dt>이메일</dt>
+        <dd id="email"></dd>
+
+        <dt>로그인 방식</dt>
+        <dd id="provider"></dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <div class="section-heading">
+        <span class="section-icon">02</span>
         <h3>이름 바꾸기</h3>
-        <form id="name-form" class="row">
+      </div>
+
+      <p class="section-description">
+        다른 사용자에게 표시되는 이름을 변경할 수 있어요.
+      </p>
+
+      <form id="name-form" class="row">
+        <input
+          id="name"
+          type="text"
+          maxlength="20"
+          placeholder="화면에 보일 이름"
+          required
+        />
+        <button class="primary" type="submit">
+          저장
+        </button>
+      </form>
+    </section>
+
+    <!-- 구글 계정은 비밀번호를 구글에서 관리하므로 숨김 -->
+    <section id="pw-card" class="card">
+      <div class="section-heading">
+        <span class="section-icon">03</span>
+        <h3>비밀번호 바꾸기</h3>
+      </div>
+
+      <p class="section-description">
+        계정 보안을 위해 비밀번호를 변경할 수 있어요.
+      </p>
+
+      <form id="pw-form">
+        <label>
+          지금 비밀번호
           <input
-            id="name"
-            type="text"
-            maxlength="20"
-            placeholder="화면에 보일 이름"
+            id="pw-now"
+            type="password"
+            autocomplete="current-password"
+            placeholder="현재 비밀번호 입력"
             required
           />
-          <button class="primary" type="submit">저장</button>
-        </form>
-      </section>
+        </label>
 
-      <!-- 구글 계정은 비밀번호를 구글에서 관리하므로 숨김 -->
-      <section id="pw-card" class="card">
-        <h3>비밀번호 바꾸기</h3>
-        <form id="pw-form">
-          <label
-            >지금 비밀번호<input
-              id="pw-now"
-              type="password"
-              autocomplete="current-password"
-              required
-          /></label>
-          <label
-            >새 비밀번호<input
-              id="pw-new"
-              type="password"
-              autocomplete="new-password"
-              minlength="6"
-              placeholder="6자 이상"
-              required
-          /></label>
-          <button class="primary" type="submit">비밀번호 바꾸기</button>
-        </form>
-      </section>
+        <label>
+          새 비밀번호
+          <input
+            id="pw-new"
+            type="password"
+            autocomplete="new-password"
+            minlength="6"
+            placeholder="새 비밀번호 6자 이상"
+            required
+          />
+        </label>
 
-      <section class="card danger">
+        <button class="primary" type="submit">
+          비밀번호 바꾸기
+        </button>
+      </form>
+    </section>
+
+    <section class="card danger">
+      <div class="section-heading">
+        <span class="section-icon danger-icon">!</span>
         <h3>회원 탈퇴</h3>
-        <p class="hint">계정과 회원 정보가 바로 지워지고 되돌릴 수 없어요.</p>
-        <button id="delete" class="btn busy">탈퇴하기</button>
-      </section>
-    </main>
+      </div>
 
-    <script type="module" src="settings.js"></script>
-  </body>
+      <p class="hint">
+        계정과 회원 정보가 바로 삭제되며,
+        삭제한 정보는 복구할 수 없어요.
+      </p>
+
+      <button id="delete" class="btn busy" type="button">
+        탈퇴하기
+      </button>
+    </section>
+
+    <footer class="settings-footer">
+      기초공학설계 · 정원누나해조
+    </footer>
+
+  </main>
+
+  <script type="module" src="settings.js"></script>
+</body>
 </html>
