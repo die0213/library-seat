@@ -1,0 +1,317 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap');
+
+.login-wood {
+  --wood-dark: #433126;
+  --wood-mid: #70513b;
+  --wood-bg: #f3f0e9;
+  --wood-line: #e5ded4;
+
+  margin: 0;
+  min-height: 100vh;
+  background: var(--wood-bg);
+  color: var(--wood-dark);
+  font-family: "Gowun Dodum", sans-serif;
+}
+
+.login-wood *,
+.login-wood *::before,
+.login-wood *::after {
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.login-wood [hidden] {
+  display: none !important;
+}
+
+/* 상단 헤더 */
+.login-wood .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 5%;
+  background: #fffdfa;
+  border-bottom: 1px solid var(--wood-line);
+}
+
+.login-wood .brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--wood-dark);
+  text-decoration: none;
+}
+
+.login-wood .brand b {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.login-wood .brand small {
+  display: block;
+  font-size: 12px;
+  color: #9a8c7c;
+}
+
+.login-wood .team-logo {
+  width: 90px;
+  height: 62px;
+  object-fit: contain;
+}
+
+.login-wood .gachon-logo {
+  width: 100px;
+  height: 62px;
+  object-fit: contain;
+  margin-left: 12px;
+}
+
+.login-wood .back-link {
+  color: var(--wood-dark);
+  background: #eee8e0;
+  padding: 11px 18px;
+  border-radius: 12px;
+  text-decoration: none;
+}
+
+/* 로그인 카드 */
+.login-wood .center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100vh - 110px);
+  padding: 48px 20px;
+}
+
+.login-wood .auth {
+  width: 100%;
+  max-width: 480px;
+  margin: 0;
+  padding: 42px;
+  background: #fffdfa;
+  border: 1px solid var(--wood-line);
+  border-radius: 26px;
+  box-shadow: 0 20px 55px rgba(67,49,38,.10);
+}
+
+.login-wood .auth-heading {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.login-wood .eyebrow {
+  display: block;
+  margin-bottom: 12px;
+  color: #967b60;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.login-wood .auth h1 {
+  margin: 0 0 12px;
+  font-size: 28px;
+  line-height: 1.35;
+  color: var(--wood-dark);
+}
+
+.login-wood .lead {
+  margin: 0;
+  color: #928575;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* 로그인 / 회원가입 탭 */
+.login-wood .tabs {
+  display: flex;
+  gap: 5px;
+  padding: 5px;
+  margin-bottom: 26px;
+  background: #f0ebe4;
+  border-radius: 14px;
+}
+
+.login-wood .tab {
+  flex: 1;
+  padding: 13px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #88796c;
+  cursor: pointer;
+}
+
+.login-wood .tab.on {
+  background: #fffdfa;
+  color: var(--wood-dark);
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(67,49,38,.08);
+}
+
+/* 입력 폼 */
+.login-wood #form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.login-wood #form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--wood-dark);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.login-wood #form input {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 15px;
+  border: 1px solid #ded6cc;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--wood-dark);
+  font-size: 14px;
+}
+
+.login-wood #form input:focus {
+  outline: 2px solid #b69b7e;
+  border-color: transparent;
+}
+
+.login-wood #submit {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  background: var(--wood-dark);
+  color: white;
+  border: 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.login-wood #submit:hover {
+  background: #604634;
+}
+
+.login-wood #submit:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+/* 비밀번호 찾기 */
+.login-wood #forgot {
+  display: block;
+  margin: 16px auto;
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--wood-mid);
+  cursor: pointer;
+  text-align: center;
+}
+
+/* 구분선 */
+.login-wood .or {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 20px 0;
+  color: #a39789;
+}
+
+.login-wood .or::before,
+.login-wood .or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--wood-line);
+}
+
+/* 구글 로그인 */
+.login-wood #google {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  background: #fffdfa;
+  border: 1px solid #ded6cc;
+  border-radius: 12px;
+  color: var(--wood-dark);
+  cursor: pointer;
+}
+
+.login-wood #google:hover {
+  background: #f6f1ea;
+}
+
+.login-wood .warn {
+  color: #a76c47;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.login-wood .msg {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.login-wood .auth-footer {
+  margin: 28px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--wood-line);
+  color: #a29587;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .login-wood .top {
+    padding: 14px;
+  }
+
+  .login-wood .team-logo {
+    width: 60px;
+    height: 46px;
+  }
+
+  .login-wood .gachon-logo {
+    width: 65px;
+    height: 46px;
+    margin-left: 0;
+  }
+
+  .login-wood .brand {
+    gap: 8px;
+  }
+
+  .login-wood .brand b {
+    font-size: 15px;
+  }
+
+  .login-wood .brand small {
+    font-size: 10px;
+  }
+
+  .login-wood .back-link {
+    font-size: 12px;
+    padding: 9px;
+  }
+
+  .login-wood .auth {
+    padding: 28px 22px;
+  }
+
+  .login-wood .auth h1 {
+    font-size: 23px;
+  }
+}
