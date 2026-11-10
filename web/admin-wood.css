@@ -1,0 +1,41 @@
+/* Admin page — Modern Wood. Load after style.css */
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap');
+body.admin-wood { --bg:#f3f0e9; --card:#fffdfa; --ink:#423126; --sub:#817264; --line:#e6ded3; --accent:#70513b; --accent-bg:#eee5da; --shadow:0 12px 30px rgba(66,49,38,.08); --free:#607958; --free-bg:#eaf0e5; --busy:#a66c56; --busy-bg:#f5e8e1; --away:#9d7e38; --away-bg:#f5eedb; --off:#898580; --off-bg:#eeebe7; --r:18px; background:var(--bg); color:var(--ink); font-family:'Gowun Dodum',sans-serif; }
+.admin-wood :is(button,input,select,textarea,table,dialog) {font-family:inherit;}
+.admin-wood .top {background:#fffdfa; border-bottom:1px solid var(--line); gap:18px;}
+.admin-wood .brand {min-width:0; text-decoration:none; color:var(--ink);}
+.admin-wood .brand b {font-size:18px;}
+.admin-wood .team-logo {width:70px;height:54px;object-fit:contain;flex-shrink:0;}
+.admin-wood .gachon-logo {width:80px;height:54px;object-fit:contain;flex-shrink:0;}
+.admin-wood .me {flex-wrap:wrap;justify-content:flex-end;}
+.admin-wood .role {background:var(--accent);}
+.admin-wood .ghost.line {background:#f5f0e9;border:1px solid var(--line);border-radius:11px;padding:9px 12px;}
+.admin-wood #logout {background:#eee5da;color:var(--ink);border-radius:11px;padding:9px 12px;}
+.admin-wood .admin {max-width:1380px;gap:22px;}
+.admin-wood .admin h1 {font-size:clamp(25px,3vw,34px);letter-spacing:-.04em;}
+.admin-wood .card {background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:28px;}
+.admin-wood .t-head {align-items:center;flex-wrap:wrap;gap:10px;}
+.admin-wood .t-head h3 {font-size:19px;font-weight:700;color:var(--ink);}
+.admin-wood .t-head span {line-height:1.6;}
+.admin-wood .note {color:var(--accent);margin:-12px 0 0;}
+.admin-wood th {background:#f0e9e0;color:#67503d;font-weight:700;}
+.admin-wood td {border-color:var(--line);}
+.admin-wood tbody tr:hover {background:#faf6f0;}
+.admin-wood .t-scroll {max-width:100%;overflow-x:auto;}
+.admin-wood .btn {background:#f6f1eb;border:1px solid #e2d6ca;color:var(--ink);border-radius:10px;font-weight:700;}
+.admin-wood .btn:hover {background:#eee4d9;}
+.admin-wood .btn.busy {background:var(--busy-bg);color:var(--busy);border-color:transparent;}
+.admin-wood .btn.free {background:var(--free-bg);color:var(--free);border-color:transparent;}
+.admin-wood .primary {background:#493326;color:#fff;border-radius:11px;font-weight:700;}
+.admin-wood .primary:hover {background:#604734;}
+.admin-wood input,.admin-wood select {background:#fffdfa;border:1px solid #d9ccbe;border-radius:10px;color:var(--ink);}
+.admin-wood input:focus,.admin-wood select:focus {outline:2px solid #bda184;outline-offset:1px;}
+.admin-wood .pill {border-radius:999px;}
+.admin-wood .detail {background:#fffdfa;color:var(--ink);border:1px solid var(--line);border-radius:22px;box-shadow:0 25px 80px rgba(35,23,16,.22);max-height:calc(100dvh - 40px);overflow-y:auto;}
+.admin-wood .detail::backdrop {background:rgba(42,29,20,.45);}
+.admin-wood .d-stat {background:#f4eee6;border-radius:12px;}
+.admin-wood .d-why {background:#eee5da;color:#70513b;}
+.admin-wood #d-chart {background:#f4eee6;}
+.admin-wood .d-cfg {border-top-color:var(--line);}
+@media(max-width:900px){.admin-wood .top {padding:14px 16px;}.admin-wood .card{padding:20px;}.admin-wood .gachon-logo{width:60px;height:44px;}.admin-wood .team-logo{width:56px;height:44px;}.admin-wood .brand{flex:0 1 auto;}.admin-wood .me{width:100%;justify-content:flex-start;gap:6px;}.admin-wood .admin{padding:24px 16px;}}
+@media(max-width:480px){.admin-wood .brand b{font-size:15px;}.admin-wood .gachon-logo{width:48px;}.admin-wood .t-head h3{font-size:17px;}.admin-wood .detail{padding:18px;}.admin-wood .d-grid,.admin-wood .d-cfg{grid-template-columns:repeat(2,minmax(0,1fr));}.admin-wood .long-form{width:100%;}}
