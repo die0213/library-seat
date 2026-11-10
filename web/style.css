@@ -1062,3 +1062,221 @@ td .btn + .btn {
   border-radius: 8px;
   font: inherit;
 }
+
+/* ======================================
+   정누해 MODERN WOOD 공통 디자인
+   모든 페이지 색상 및 폰트 통일
+====================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap');
+
+:root {
+  --bg: #f3f0e9;
+  --card: #fffdfa;
+  --ink: #423126;
+  --sub: #968778;
+  --line: #e6ded3;
+  --accent: #70513b;
+  --accent-bg: #eee5da;
+
+  --shadow: 0 12px 30px rgba(66, 49, 38, 0.08);
+
+  --free: #607958;
+  --free-bg: #eaf0e5;
+
+  --busy: #a66c56;
+  --busy-bg: #f5e8e1;
+
+  --away: #9d7e38;
+  --away-bg: #f5eedb;
+
+  --off: #898580;
+  --off-bg: #eeebe7;
+
+  --r: 18px;
+}
+
+/* 전체 폰트 통일 */
+html,
+body,
+button,
+input,
+select,
+textarea,
+table,
+label {
+  font-family: "Gowun Dodum", sans-serif !important;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+/* 상단 헤더 */
+.top {
+  background: #fffdfa;
+  border-bottom: 1px solid var(--line);
+}
+
+/* 제목 */
+h1, h2, h3,
+.brand b {
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: -0.6px;
+}
+
+/* 공통 카드 */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+/* 로그인 및 기본 버튼 */
+.dark-btn,
+.primary,
+.chip.on,
+.role {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+.dark-btn:hover,
+.primary:hover {
+  filter: brightness(1.12);
+}
+
+/* 일반 버튼 */
+.ghost,
+.btn {
+  border-radius: 10px;
+  color: var(--ink);
+}
+
+/* 입력창 */
+input,
+select,
+textarea {
+  background: #fffdfa;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--accent);
+  border-color: transparent;
+}
+
+/* 로그인 / 회원가입 */
+.center .auth {
+  background: var(--card);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+}
+
+.auth h1 {
+  color: var(--ink);
+}
+
+.lead,
+label,
+.sub,
+.hint {
+  color: var(--sub);
+}
+
+/* 로그인 / 회원가입 전환 탭 */
+.tabs {
+  background: var(--accent-bg);
+  border-radius: 14px;
+}
+
+.tab {
+  color: var(--sub);
+}
+
+.tab.on {
+  background: #fffdfa;
+  color: var(--ink);
+  border-radius: 10px;
+}
+
+/* 구글 로그인 */
+.google {
+  background: #fffdfa;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 12px;
+}
+
+/* 관리자 화면 */
+.admin,
+.settings {
+  color: var(--ink);
+}
+
+.module {
+  border-radius: 18px;
+}
+
+th {
+  background: var(--accent-bg);
+  color: var(--ink);
+}
+
+td {
+  border-bottom: 1px solid var(--line);
+}
+
+/* 좌석 필터 */
+.chip {
+  background: var(--accent-bg);
+  color: var(--ink);
+  border-radius: 999px;
+}
+
+/* 좌석 카드 */
+.seat {
+  border-radius: 18px;
+}
+
+/* 장기 부재 */
+.seat.long {
+  --c: #8166aa;
+  --cb: #eee8f6;
+}
+
+/* 실시간 상태 */
+.live {
+  border-radius: 999px;
+}
+
+/* 하단 */
+.foot {
+  color: var(--sub);
+}
+
+/* 모바일 */
+@media (max-width: 600px) {
+  .center .auth {
+    padding: 24px;
+  }
+
+  .card {
+    border-radius: 18px;
+  }
+
+  .dark-btn,
+  .primary {
+    border-radius: 10px;
+  }
+}
