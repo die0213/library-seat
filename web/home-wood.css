@@ -81,3 +81,26 @@ body.seatly-wood {font-family:'Gowun Dodum',Pretendard,system-ui,sans-serif;}
 .seatly-wood .top{gap:12px;}
 @media(max-width:760px){.seatly-wood .school-mark{width:92px;height:40px;margin-left:0}.seatly-wood .brand .logo{width:63px;height:44px}.seatly-wood .brand b{font-size:16px}.seatly-wood .brand small{font-size:10px}}
 @media(max-width:520px){.seatly-wood .school-mark{order:3;margin-left:auto;width:82px;height:32px}.seatly-wood .brand{flex:1 1 100%}.seatly-wood .top{flex-wrap:wrap}}
+
+/* 메인 현황 영역 글씨 가독성 개선 */
+.seatly-wood .hero h1,
+.seatly-wood .hero h2,
+.seatly-wood .hero .headline,
+.seatly-wood .hero .title {
+  color: #FFF8ED !important;
+}
+
+/* 좌석 수 숫자는 밝은 베이지색 */
+.seatly-wood .hero h1 strong,
+.seatly-wood .hero h1 span,
+.seatly-wood .hero h2 strong,
+.seatly-wood .hero h2 span {
+  color: #F4D9A6 !important;
+}
+
+/* 열람실 좌석 등 카드 제목 */
+.seatly-wood .card h2,
+.seatly-wood .card h3 {
+  color: #38271D;
+}
+
