@@ -13,8 +13,7 @@ const int PIN_TRIG = 6, PIN_ECHO = 5, PIN_PIR = 0, PIN_PIXEL = 8;
 const int NUM_PIXELS = 12;  // 네오픽셀 12구
 Adafruit_NeoPixel pixels(NUM_PIXELS, PIN_PIXEL, NEO_GRB + NEO_KHZ800);
 
-// 좌석 상태별 색: 빈자리 초록, 사용중 빨강, 자리비움 노랑 (주황은 약한 밝기에서 빨강과 구분이 안 됨)
-const uint32_t STATE_COLOR[] = {0x00FF00, 0xFF0000, 0xFFE000};
+// 표시 색은 마스터가 MSG_LED로 정해 준다 (그 전에는 흰색)
 const uint32_t COLOR_IDLE = 0xFFFFFF;  // 켜진 직후·마스터 찾는 중: 흰색
 uint32_t pixColor = COLOR_IDLE;
 
@@ -23,8 +22,8 @@ Preferences prefs;
 uint16_t cfgDiff = 15;  // 기준 거리와 이만큼(cm) 다르면 물체가 있다고 봄
 uint16_t cfgHold = 60;  // 움직임 후 이 시간(초)까지는 사람이 있다고 봄
 uint8_t cfgBright = 10; // 네오픽셀 밝기 0~255 (켜진 것만 보이게 약하게)
-volatile bool wantConfig = false;
-Msg newCfg;  // 마스터가 보낸 설정 (loop에서 적용)
+volatile bool wantLed = false;  // 마스터가 보낸 LED 색 (loop에서 적용)
+volatile uint32_t newLed = 0;
 
 const unsigned long SEND_EVERY = 1000;  // 상태가 안 바뀌어도 보내는 간격 (상세 창 갱신용)
 const int MAX_FAILS = 5;                  // 연속 전송 실패가 이만큼이면 마스터를 다시 찾음
@@ -41,9 +40,6 @@ volatile int fails = 0;
 int baseline = 0;         // 빈 자리일 때의 거리(cm)
 bool forcedFree = false;  // 강제 퇴실 후: 다음 움직임까지 빈자리 유지
 unsigned long lastMotion = 0;
-int lockState = -1;                       // 관리자가 고정한 상태 (-1 = 센서로 자동 판정)
-volatile uint8_t newLock = FORCE_AUTO;    // 마스터가 보낸 고정 명령 (loop에서 적용)
-volatile bool wantLock = false;
 
 // ---------- 센서 ----------
 int readDistance() {
@@ -86,7 +82,6 @@ SeatState judge(int dist) {
   } else {
     pirSince = 0;
   }
-  if (lockState >= 0) return (SeatState)lockState;  // 관리자가 고정하면 센서 무시
   if (forcedFree) return ST_FREE;
   bool object = dist > 0 && abs(dist - baseline) > cfgDiff;
   bool moving = lastMotion && millis() - lastMotion < cfgHold * 1000UL;
@@ -108,17 +103,6 @@ void setColor(uint32_t c) {
   showPixels();
 }
 
-// 마스터가 보낸 설정을 범위 안으로 맞춰 적용하고 플래시에 저장
-void applyConfig(const Msg &c) {
-  cfgDiff = constrain(c.diffCm, 3, 200);
-  cfgHold = constrain(c.holdSec, 5, 600);
-  cfgBright = c.bright;
-  prefs.putUShort("diff", cfgDiff);
-  prefs.putUShort("hold", cfgHold);
-  prefs.putUChar("bright", cfgBright);
-  showPixels();
-  Serial.printf("설정 변경: 거리 차이 %d cm, 움직임 유지 %d초, 밝기 %d\n", cfgDiff, cfgHold, cfgBright);
-}
 
 // ---------- 통신 ----------
 void onRecv(const esp_now_recv_info *info, const uint8_t *data, int len) {
@@ -136,13 +120,9 @@ void onRecv(const esp_now_recv_info *info, const uint8_t *data, int len) {
     case MSG_RESET: wantReset = true; break;
     case MSG_CALIBRATE: wantCalibrate = true; break;
     case MSG_FORGET: linkMode = FORGOTTEN; break;
-    case MSG_CONFIG:
-      newCfg = *m;
-      wantConfig = true;
-      break;
-    case MSG_FORCE:
-      newLock = m->state;
-      wantLock = true;
+    case MSG_LED:  // 마스터가 정한 표시 색
+      newLed = ((uint32_t)m->r << 16) | ((uint32_t)m->g << 8) | m->b;
+      wantLed = true;
       break;
   }
 }
@@ -232,31 +212,17 @@ void loop() {
     forcedFree = true;
     lastMotion = 0;
   }
-  if (wantConfig) {
-    wantConfig = false;
-    applyConfig(newCfg);
-    lastState = -1;  // 바뀐 설정을 바로 보고
-  }
-  if (wantLock) {
-    wantLock = false;
-    lockState = newLock <= ST_AWAY ? newLock : -1;
-    forcedFree = false;
-    Serial.printf(lockState < 0 ? "상태 고정 해제: 자동 판정\n" : "상태 고정: %d\n", lockState);
+  if (wantLed) {
+    wantLed = false;
+    setColor(newLed);
   }
 
   int dist = readDistance();
   SeatState st = judge(dist);
-  setColor(STATE_COLOR[st]);
   if (st != lastState || millis() - lastSend > SEND_EVERY) {
     Msg m = {PROTO_VER, MSG_STATUS, (uint8_t)st};
     m.distance = dist;
-    m.baseline = baseline;
-    m.flags = (digitalRead(PIN_PIR) == HIGH ? FL_PIR : 0) | (forcedFree ? FL_FORCED : 0) | (lockState >= 0 ? FL_LOCKED : 0);
-    m.motionAgo = lastMotion ? min((millis() - lastMotion) / 1000, 65534UL) : NO_MOTION;
-    m.uptime = millis() / 1000;
-    m.diffCm = cfgDiff;
-    m.holdSec = cfgHold;
-    m.bright = cfgBright;
+    m.present = (dist > 0 && abs(dist - baseline) > cfgDiff) ? 1 : 0;  // 빈자리에서도 물체 유무를 보고
     esp_now_send(masterMac, (const uint8_t *)&m, sizeof m);
     lastState = st;
     lastSend = millis();
